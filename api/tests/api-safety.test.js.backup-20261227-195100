@@ -1,0 +1,98 @@
+﻿const test = require("node:test");
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const net = require("node:net");
+
+const HOST = "127.0.0.1";
+const PORT = 3001;
+const BASE_URL = `http://${HOST}:${PORT}`;
+
+function checkPortAvailable() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+
+    server.once("error", reject);
+    server.listen(PORT, HOST, () => {
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+  });
+}
+
+async function waitForHealth(child) {
+  const deadline = Date.now() + 10000;
+
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) {
+      throw new Error(`API process exited with code ${child.exitCode}`);
+    }
+
+    try {
+      const response = await fetch(`${BASE_URL}/health`);
+      if (response.ok) return await response.json();
+    } catch (_) {
+      // The server may still be starting.
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+
+  throw new Error("API did not become healthy within 10 seconds.");
+}
+
+test("API starts, responds, and keeps restricted capabilities disabled", {
+  timeout: 20000
+}, async () => {
+  await checkPortAvailable();
+
+  const child = spawn(process.execPath, ["dist/server.js"], {
+    cwd: process.cwd(),
+    stdio: "ignore",
+    windowsHide: true
+  });
+
+  try {
+    const health = await waitForHealth(child);
+
+    assert.equal(health.status, "ok", "Health status must be ok.");
+    assert.equal(health.mockOnly, true, "Mock-only mode must remain enabled.");
+
+    assert.equal(health.capabilities.liveProviders, false);
+    assert.equal(health.capabilities.externalApiCalls, false);
+    assert.equal(health.capabilities.ai, false);
+    assert.equal(health.capabilities.databaseWrites, false);
+    assert.equal(health.capabilities.outreach, false);
+
+    const rootResponse = await fetch(`${BASE_URL}/`);
+    assert.equal(rootResponse.status, 200);
+
+    const root = await rootResponse.json();
+
+    assert.equal(
+      root.application,
+      "AI Growth Website Development OS"
+    );
+
+    assert.equal(root.mode, "mock");
+
+    console.log("PASS: API health endpoint");
+    console.log("PASS: API root endpoint");
+    console.log("PASS: Mock-only mode");
+    console.log("PASS: Live providers disabled");
+    console.log("PASS: External API calls disabled");
+    console.log("PASS: AI disabled");
+    console.log("PASS: Database writes disabled");
+    console.log("PASS: Outreach disabled");
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill();
+
+      await Promise.race([
+        new Promise(resolve => child.once("exit", resolve)),
+        new Promise(resolve => setTimeout(resolve, 3000))
+      ]);
+    }
+  }
+});

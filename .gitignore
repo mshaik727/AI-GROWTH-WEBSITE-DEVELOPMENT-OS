@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+API.txt
+api/.env
+api/.env.*
+!api/.env.example
+
+# Build artifacts
+node_modules/
+dist/

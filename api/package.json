@@ -1,0 +1,23 @@
+﻿{
+    "name":  "ai-growth-website-development-os-api",
+    "version":  "1.0.0",
+    "private":  true,
+    "description":  "Local API foundation for AI Growth Website Development OS",
+    "main":  "dist/server.js",
+    "scripts":  {
+                    "dev":  "tsx watch src/server.ts",
+                    "build":  "tsc",
+                    "start":  "node dist/server.js",
+                    "typecheck":  "tsc --noEmit",
+                    "test":  "node --test tests/api-safety.test.js"
+                },
+    "dependencies":  {
+                         "dotenv":  "^16.4.7",
+                         "fastify":  "^5.2.1"
+                     },
+    "devDependencies":  {
+                            "@types/node":  "^22.13.4",
+                            "tsx":  "^4.19.2",
+                            "typescript":  "^5.7.3"
+                        }
+}
