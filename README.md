@@ -32,6 +32,7 @@ This project directory was empty when documentation began. No source code, n8n w
 | 18 | Testing & validation | [docs/17-testing-and-validation.md](docs/17-testing-and-validation.md) |
 | 19 | Implementation roadmap | [docs/18-implementation-roadmap.md](docs/18-implementation-roadmap.md) |
 | 20 | Assumptions & open questions | [docs/19-assumptions-and-open-questions.md](docs/19-assumptions-and-open-questions.md) |
+| 21 | Multi-source search registry | [docs/20-multi-source-search-registry.md](docs/20-multi-source-search-registry.md) |
 | — | Documentation status | [DOCUMENTATION_STATUS.md](DOCUMENTATION_STATUS.md) |
 
 ## Core rules (mandatory)
