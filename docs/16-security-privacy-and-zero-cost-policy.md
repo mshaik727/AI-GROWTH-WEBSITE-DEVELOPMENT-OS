@@ -63,3 +63,19 @@ States mandatory security, privacy, and cost rules for the AI Growth Website Dev
 - Where are runtime secrets stored (if ever needed)?
 
 See [docs/19-assumptions-and-open-questions.md](docs/19-assumptions-and-open-questions.md).
+
+---
+
+## 8. Search-provider zero-cost and data-use controls (2026-12-29)
+The source-by-source status, adapter type and provider gate are defined in [docs/20-multi-source-search-registry.md](20-multi-source-search-registry.md).
+
+- Open datasets and open-source software are not automatically free of hosting, bandwidth, processing, attribution or licence obligations.
+- LangSearch is a conditional free-allowance provider, not an unlimited-free dependency. Verify current pricing, quotas and card/payment requirements before activation.
+- SearXNG may be self-hosted using existing local infrastructure; upstream search providers still impose their own rules, rate limits and anti-automation controls.
+- Overpass public endpoints must be used within their fair-use limits; do not run heavy bulk production extraction against community infrastructure.
+- Google Search/Maps are human-assisted research in this design. Do not scrape result pages, bypass access controls or use Google Maps Platform as an unlimited free bulk lead API.
+- Foursquare, Overture, government and civic datasets require release-specific licence, commercial-use and attribution review.
+- Store only publicly published business contact channels collected through permitted access, with source URL and retrieval timestamp. Do not infer personal email addresses or collect sensitive personal data.
+- Email/phone format validation is not proof of deliverability, ownership or current use.
+- A provider with unknown pricing, card requirement, licence, quota or charge risk remains disabled. Never automatically fall back to a paid provider.
+- Discovery workflows must not send outreach. Draft-only and human approval rules remain mandatory.
