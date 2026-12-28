@@ -112,3 +112,12 @@ No business record may be created without at least a source and timestamp.
 - Are there specific Indian states or cities to pilot?
 
 See [docs/19-assumptions-and-open-questions.md](docs/19-assumptions-and-open-questions.md).
+
+---
+
+## 10. Multi-source search implementation register (2026-12-29)
+The detailed provider inventory, n8n adapter pattern, normalized record contract, contact-data rules, zero-cost gate and acceptance tests are maintained in [docs/20-multi-source-search-registry.md](20-multi-source-search-registry.md).
+
+Practical first sources are OpenStreetMap Overpass, LangSearch (only after its current free allowance and card/payment conditions are verified), locally self-hosted SearXNG, Wikidata, Google Alerts RSS where available, and approved CSV/XLSX imports. Foursquare OS Places, Overture Maps, data.gov.in and OpenCity are dataset/import adapters, not assumed unlimited live APIs. Google Search and Google Maps remain human-assisted research in this design; do not scrape their result pages or treat Maps Platform as an unlimited free API.
+
+All providers remain proposed/disabled until the per-provider pricing, card requirement, terms, quotas, commercial-use rights and rate limits are documented. The registry supersedes the older discovery-source examples above where they conflict.
