@@ -889,3 +889,24 @@ Every node contract below shows the exact input JSON, output JSON, and a concret
 - Who owns database-write approval (Node 11 policy) and outreach approval (Node 12)?
 
 See [docs/19-assumptions-and-open-questions.md](docs/19-assumptions-and-open-questions.md).
+
+---
+
+## 10. Multi-source search adapter design (2026-12-29)
+Node 04 remains the single logical discovery stage, but its implementation is a fan-out/fan-in pattern of independent source adapters. The complete provider list, normalized schema and test plan are in [docs/20-multi-source-search-registry.md](20-multi-source-search-registry.md).
+
+**Initial practical adapter candidates (all proposed and disabled pending provider gates):**
+- OpenStreetMap Overpass — HTTP Request.
+- LangSearch — HTTP Request; use only after current free quota, card requirement and terms are verified.
+- SearXNG — HTTP Request to a locally hosted instance; upstream search engines remain subject to their terms and limits.
+- Wikidata SPARQL — HTTP Request.
+- Google Alerts RSS — RSS Feed Read, where a feed is available.
+- CSV/XLSX — approved file import.
+
+**Dataset adapters for a later phase:** Foursquare OS Places, Overture Maps, data.gov.in and OpenCity Bengaluru. Common Crawl and Internet Archive are optional research sources, not first-line live business directories. GitHub Search is for discovering software/tools, not prospect businesses. Google Search and Maps are human-assisted research only unless a separately approved, permitted interface is established.
+
+**Node 04 fan-out contract:** emit one item per source request containing `source_id`, `query`, `city`, `category`, `run_id`, `enabled` and provider-specific parameters. Route each enabled source to its own adapter. A provider error is captured as a source-level error and must not stop sibling adapters. Merge successful outputs and source-level errors before Node 05.
+
+**Contact enrichment:** after a business website is identified, a separate website-contact extraction step may collect business phone/email only when explicitly published on an official website or other permitted public source. Store source URL, retrieval timestamp and verification status. Do not infer addresses, scrape restricted directories, harvest personal emails, or auto-send outreach.
+
+**Important status:** these are design updates only. No API key, provider connection, live request, n8n workflow JSON, or provider activation is asserted by this documentation.
