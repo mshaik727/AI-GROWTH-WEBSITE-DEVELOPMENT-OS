@@ -113,3 +113,10 @@ Section 9 of docs/13-n8n-15-node-workflow.md contains exact input JSON, output J
 ## Implementation hold
 
 No implementation work will begin until the above are clarified and approved. Workflow import and activation remain on hold pending documentation approval.
+
+---
+
+## Multi-source search documentation update (2026-12-29)
+Added [docs/20-multi-source-search-registry.md](docs/20-multi-source-search-registry.md) and cross-referenced it from README and the business-discovery, software-inventory, n8n-workflow and security/zero-cost documents.
+
+The registry defines practical provider adapters, phased rollout, public-business-contact enrichment, source provenance, rate-limit/failure handling and acceptance tests. This is documentation/design only: no provider was connected, no live search was run, no credentials were added, and no n8n workflow was activated. All provider candidates remain disabled until the documented pricing/card/terms/quota gate is passed.
