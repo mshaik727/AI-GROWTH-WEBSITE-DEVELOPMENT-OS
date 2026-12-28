@@ -58,3 +58,25 @@ Lists every proposed software and technology, its purpose, role, where it would 
 - Is GitHub to be used for version control?
 
 See [docs/19-assumptions-and-open-questions.md](docs/19-assumptions-and-open-questions.md).
+
+---
+
+## 4. Multi-source search and enrichment inventory (2026-12-29)
+See [docs/20-multi-source-search-registry.md](20-multi-source-search-registry.md) for the complete provider register and adapter contracts.
+
+| Technology | Intended role | Integration form | Cost classification |
+|---|---|---|---|
+| OpenStreetMap Overpass | Business/POI discovery | HTTP Request | Open data; public service limits |
+| LangSearch | Web search and page context | HTTP Request / official MCP | Free allowance subject to current quota and payment gate |
+| SearXNG | Metasearch | Local self-hosted HTTP endpoint | Open-source software; local operating costs and upstream limits |
+| Wikidata SPARQL | Structured organisation/place discovery | HTTP Request | Public query service; rate limits |
+| Foursquare OS Places | Open places dataset | Dataset download/import | Licence/version dependent |
+| Overture Maps | Open geospatial/place dataset | Dataset download/import | Licence/version dependent |
+| data.gov.in | Indian public datasets | HTTP Request / import | Dataset/API conditions |
+| OpenCity Bengaluru | Bengaluru public datasets | Dataset import | Dataset licence/attribution |
+| Google Alerts RSS | Public mention monitoring | RSS Feed Read | Free where feed is available |
+| GitHub Search API | Open-source tool discovery | HTTP Request | Public API rate limits |
+| Common Crawl / Internet Archive | Historical/public web research | Index/API adapters | Free access; processing and policy limits |
+| CSV/XLSX | Approved dataset intake | File import | No provider fee; provenance/licence required |
+
+Google Search and Maps are manual research channels in this plan. Paid/card-dependent APIs, paid directory APIs and unverified free tiers remain disabled. No provider is claimed installed, configured, tested or activated.
