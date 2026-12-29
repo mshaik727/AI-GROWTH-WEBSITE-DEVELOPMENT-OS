@@ -120,3 +120,8 @@ If any answer is unknown, card-dependent, paid, or capable of unapproved charges
 - Paid/card-required providers remain disabled.
 - Provider outage, timeout, rate-limit and malformed-response tests pass.
 - No outreach is sent by any discovery workflow.
+
+
+## 10. Additional business-search API adapters
+
+The Module 2 API expansion is maintained in [docs/21-module-2-additional-business-search-apis.md](21-module-2-additional-business-search-apis.md). It adds Mappls Nearby and Text Search, Geoapify Places, Foursquare Places, Google Places API (New), TomTom Search/Places, HERE Search, and separately authorised directory-partner API adapters. Each receives its own n8n source branch and retains the existing default-deny and zero-cost activation gates. These are proposed adapters, not yet connected or validated as operational.
