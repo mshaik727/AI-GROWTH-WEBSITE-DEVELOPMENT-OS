@@ -1,7 +1,7 @@
 # Multi-Source Search Registry
 **Project:** AI Growth Website Development OS  
 **Revision:** 2026-12-30  
-**Status:** Module 2 contains 18 independent source branches: 8 API-key sources and 10 no-API-key sources. The workflow remains inactive and no provider is claimed live-tested or production-operational. OpenCity CKAN metadata search and token-protected CSV/XLSX upload routes are implemented; Overture and Foursquare OS Places still need local dataset-query adapters.
+**Status:** Module 2 contains 18 independent source branches: 8 API-key sources and 10 no-API-key sources. The workflow remains inactive and no provider is claimed live-tested or production-operational. OpenCity CKAN metadata search and token-protected CSV/XLSX upload routes are implemented; The local DuckDB adapter service for Overture and Foursquare OS Places is now included under `api/adapters`; it still needs local installation, a Foursquare Places Portal token and live query tests.
 
 ## 1. Purpose
 Discover legitimate business prospects for website development, redesign, SEO, local SEO, e-commerce and digital marketing. Initial geographic pilot: Bengaluru, India; city, locality, category and keywords remain configurable.
@@ -124,7 +124,7 @@ If any answer is unknown, card-dependent, paid, or capable of unapproved charges
 
 ## 10. Current Module 2 workflow mapping
 
-The current workflow export contains 18 independent source branches: 8 API-key sources (Mappls, Geoapify, Foursquare Places Search, Google Places, TomTom, HERE, LangSearch and data.gov.in) plus 10 no-API-key sources (Overpass, Wikidata, SearXNG, Overture, Foursquare OS Places, OpenCity, Google Alerts RSS, CSV/XLSX, Common Crawl and Internet Archive). All 18 have independent normalizers; the 17 non-file discovery sources have individual enable gates, while CSV/XLSX uses separate token-protected webhook gates. OpenCity now calls the public CKAN package-search API and emits dataset candidates (not business leads). CSV/XLSX now has separate token-protected raw-body webhooks and native Extract From File nodes. Common Crawl discovers the latest index catalogue automatically before querying. Overpass and Wikidata use the configured Bengaluru search centre; SearXNG, Alerts RSS, Common Crawl and Internet Archive remain gated on their required endpoint/feed/domain settings. Overture still needs a local DuckDB/GeoParquet adapter; Foursquare OS Places still needs a Places Portal token and Iceberg-compatible query adapter. Keep every source disabled until configuration, licence, quota and zero-cost checks pass. The workflow has not been imported or live-executed in the user's n8n instance.
+The current workflow export contains 18 independent source branches: 8 API-key sources (Mappls, Geoapify, Foursquare Places Search, Google Places, TomTom, HERE, LangSearch and data.gov.in) plus 10 no-API-key sources (Overpass, Wikidata, SearXNG, Overture, Foursquare OS Places, OpenCity, Google Alerts RSS, CSV/XLSX, Common Crawl and Internet Archive). All 18 have independent normalizers; the 17 non-file discovery sources have individual enable gates, while CSV/XLSX uses separate token-protected webhook gates. OpenCity now calls the public CKAN package-search API and emits dataset candidates (not business leads). CSV/XLSX now has separate token-protected raw-body webhooks and native Extract From File nodes. Common Crawl discovers the latest index catalogue automatically before querying. Overpass and Wikidata use the configured Bengaluru search centre; SearXNG, Alerts RSS, Common Crawl and Internet Archive remain gated on their required endpoint/feed/domain settings. The local DuckDB adapter service is included for both Overture GeoParquet and Foursquare OS Places Iceberg; install/start it locally, configure the Foursquare Places Portal token, and run controlled live tests before enabling. Keep every source disabled until configuration, licence, quota and zero-cost checks pass. The workflow has not been imported or live-executed in the user's n8n instance.
 
 ## 11. Additional business-search API adapters
 
@@ -138,8 +138,8 @@ The Module 2 API expansion is maintained in [docs/21-module-2-additional-busines
 | OpenStreetMap Overpass | HTTP adapter + normalizer; radius/centre query | Enable explicitly; respect public instance fair-use |
 | Wikidata SPARQL | HTTP adapter + radius-aware query | Enable explicitly; supplementary coverage |
 | SearXNG | HTTP adapter + normalizer | Existing SearXNG instance URL; JSON output enabled |
-| Overture Maps | HTTP Request configured; fail-closed unless adapter URL set | Local DuckDB/GeoParquet query service at OVERTURE_ADAPTER_URL |
-| Foursquare OS Places | HTTP Request configured; fail-closed unless adapter URL/token set | Places Portal access token + Iceberg-compatible query service at FSQ_OS_ADAPTER_URL |
+| Overture Maps | HTTP Request configured; fail-closed unless adapter URL set | Included local DuckDB/GeoParquet service at OVERTURE_ADAPTER_URL; installation and live query test pending |
+| Foursquare OS Places | HTTP Request configured; fail-closed unless adapter URL/token set | Places Portal access token + local DuckDB Iceberg adapter at FSQ_OS_ADAPTER_URL (service code included; live catalog query test pending) |
 | OpenCity Bengaluru | Public CKAN package-search API + normalizer | Review each returned dataset's relevance and licence; outputs are dataset candidates |
 | Google Alerts RSS | RSS reader + normalizer | User-created Google Alerts RSS feed URL |
 | CSV/XLSX | Token-protected CSV and XLSX webhook routes + Extract From File + normalizer | Set FILE_IMPORT_ENABLED and FILE_IMPORT_TOKEN in n8n process environment |
