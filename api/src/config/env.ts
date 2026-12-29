@@ -91,6 +91,12 @@ if (config.mode === "live" && (!config.allowLiveProviders || !config.allowExtern
 if (config.mode === "mock" && !config.mockOnly) {
   throw new Error("APP_MODE=mock requires MOCK_ONLY=true.");
 }
+if (config.mode === "mock" && (config.allowLiveProviders || config.allowExternalApiCalls)) {
+  throw new Error("Live provider and external API gates must remain disabled in mock mode.");
+}
+if (process.env.DISCOVERY_MODE && process.env.DISCOVERY_MODE !== "mock") {
+  throw new Error("DISCOVERY_MODE must remain mock until live discovery is explicitly configured.");
+}
 if (process.env.DATABASE_TYPE && process.env.DATABASE_TYPE !== "sqlite") {
   throw new Error("Only the approved SQLite architecture is permitted.");
 }
