@@ -135,6 +135,15 @@ for (const node of parsers) {
 }
 ok(aiFailures.length === 0, "All four AI parsers must pass response fixtures: " + aiFailures.join(", "));
 
+const openCity = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | Dataset Adapter Contract");
+ok(openCity && openCity.type === "n8n-nodes-base.httpRequest" && openCity.parameters.url === "https://data.opencity.in/api/3/action/package_search", "OpenCity must use public CKAN package-search API.");
+const openCityNorm = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results");
+const openCityOut = runCode(openCityNorm,[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",resources:[]}]}}],{"02 | Configure India Search":{first:() => ({json:config})}});
+ok(openCityOut[0].json.recordType === "dataset_discovery_candidate" && openCityOut[0].json.sourceUrl === "https://data.opencity.in/dataset/fixture-dataset", "OpenCity must be labelled as dataset candidate, not business.");
+for (const [id,count] of [["node_src_03_searxng_metasearch_enable_gate",2],["node_src_06_overture_maps_dataset_enable_gate",2],["node_src_05_foursquare_os_places_dataset_enable_gate",3],["node_src_09_google_alerts_rss_enable_gate",2],["node_src_11_common_crawl_index_enable_gate",3],["node_src_12_internet_archive_cdx_enable_gate",2]]) {
+ const g=nodes.find(n=>n.id===id);
+ ok(g && g.parameters.conditions.combinator==="and" && g.parameters.conditions.conditions.length===count,id+" must fail closed when configuration is missing.");
+}
 const router = nodes.find(node => node.name === "AI-00 | Route to Selected AI Provider");
 ok(router && router.parameters.rules.values.length === 4, "One AI Switch must have four provider rules.");
 ok(router.parameters.rules.values.every(rule => rule.conditions.conditions.some(condition => String(condition.leftValue).includes("AI_PROVIDER")) && rule.conditions.conditions.some(condition => String(condition.leftValue).includes("aiEligible"))), "AI routes must require explicit provider selection and aiEligible=true.");
