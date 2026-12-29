@@ -185,10 +185,11 @@ This test uses OpenStreetMap Overpass as the only live discovery source and a se
 
 ```powershell
 cd "D:\AI GROWTH WEBSITE DEVELOPMENT OS\api"
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\start-module2-first-test.ps1
 ```
 
-This one-command script checks Node.js 22.13+, runs `npm ci`, builds the API, runs the API safety/SQLite tests, generates a random token, saves it in the git-ignored `.first-test-token` file, and starts Fastify using a disposable SQLite database. Leave the terminal running. Copy the printed token only into your local n8n process environment; do not send it in chat.
+Stop any existing API process on port 3001 first. This one-command script checks Node.js 22.13+, runs `npm ci`, builds the API, runs the API safety/SQLite tests, generates a random token, saves it in the git-ignored `.first-test-token` file, and starts Fastify using a disposable SQLite database. Leave the terminal running. Copy the printed token only into your local n8n process environment; do not send it in chat.
 
 **Terminal 2 — restart your local n8n process with only Overpass and test persistence enabled**
 
