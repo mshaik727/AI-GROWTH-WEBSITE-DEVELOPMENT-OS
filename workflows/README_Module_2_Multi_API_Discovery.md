@@ -2,7 +2,7 @@
 
 **Workflow:** `AI_GROWTH_OS_Module_2_Multi_API_Discovery.json`  
 **Branch:** `fix/module-2-runtime-reliability`  
-**Current node count:** 76  
+**Current node count:** 79  
 **Workflow state:** Inactive (manual import and controlled test only)
 
 ## Purpose
@@ -20,7 +20,7 @@ Discover business prospects around the configured Indian city/coordinates, norma
 - Added an AI eligibility check to the existing Switch routes. AI only receives named business records, and at most **5 records per run** are sent for qualification. Remaining records bypass AI and are still returned.
 - Added six independent enable gates for Mappls, Geoapify, Foursquare, Google Places, TomTom and HERE. Together with the 12 optional-source gates, all 17 non-file sources now have separate enable controls; CSV/XLSX has its own upload-enabled flag and token check on each webhook route.
 - Added bounded HTTP retries (3 attempts, 1 second wait), made the RSS node emit an item when the feed is empty, and changed Common Crawl to text response handling for its line-delimited JSON.
-- Kept the workflow inactive and did not add live calls, automatic outreach or database writes.
+- Added an optional SQLite persistence branch after deduplication. It is disabled by default and writes only through the authenticated Fastify API; the AI qualification branch remains independent. The workflow remains inactive and outreach is not sent.
 
 ## Source inventory
 
@@ -141,12 +141,12 @@ HTTP node expressions currently read keys/flags through `$env`. Some n8n install
 ## Verification performed
 
 The repository fixture harness checks:
-- 76 nodes, unique IDs, inactive workflow, three reachable triggers (manual discovery plus CSV/XLSX uploads), valid connections.
+- 79 nodes, unique IDs, inactive workflow, three reachable triggers (manual discovery plus CSV/XLSX uploads), valid connections, and independent AI/persistence fan-out.
 - 17 manual-discovery source gates, two token-protected upload gates, and all 18 source normalizers.
 - All Code node scripts compile; all 18 normalizers use `$input.all()`.
 - Source-specific fixtures for all 18 normalizers, including disabled gates and adapter status; all 18 preserve public email values when present.
 - Four AI response parsers using OpenAI-compatible and Gemini response shapes.
-- Deduplication, provenance retention, source-ID-only records, no-website records, unkeyed business retention and AI cap.
+- Deduplication, provenance retention, source-ID-only records, no-website records, unkeyed business retention and AI cap.\n- Optional SQLite persistence gate, API URL/token requirements, and batch-write HTTP node.
 - One AI Switch with four provider routes that each require their matching API key, plus a no-AI fallback route.
 - Bounded HTTP retries and RSS empty-output behavior.
 
@@ -170,7 +170,7 @@ The adapter tests mock DuckDB; they do not replace the required live Overture/Fo
 - This workflow has **not** been imported into or executed by your running n8n instance. The fixture harness is not a substitute for n8n's own execution engine.
 - No live API requests or provider credentials have been tested. API access, pricing, free quotas, terms and response variations must be checked individually.
 - The local DuckDB adapter service is now included with offline fixture tests and CI checks, but it has not yet been installed, started or live-tested on the user's machine. The Overture S3 query and Foursquare Iceberg query still need controlled live tests; the latter requires a valid Places Portal token.
-- The workflow does not write to SQLite. The current Fastify API exposes health/provider-status routes only; it does not yet expose a business-lead persistence endpoint.
+- SQLite persistence API and workflow branch are now implemented, but the first live n8n-to-Fastify-to-SQLite execution has not yet been run on your machine. It remains disabled by default.
 - It does not crawl business websites, run Lighthouse/PageSpeed, inspect mobile layouts, audit SEO or verify live contact details.
 - AI scores are evidence-limited qualification suggestions, not website audits. Outreach drafts remain human-review-only.
 - Switch node version 3.2 requires a compatible n8n release (n8n 1.59.0 or later). Check your installed version before import.
