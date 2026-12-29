@@ -14,13 +14,13 @@ Discover legitimate business prospects for website development, redesign, SEO, l
 | SRC-02 | LangSearch | HTTP Request; optional official MCP where supported | Web search results, snippets, source URLs and page context; discover official business contact pages | Conditional free allowance, not unlimited. Verify current plan, daily/token limits, card requirement and terms before enabling. Disable if any payment method or charge is required. |
 | SRC-03 | SearXNG (self-hosted) | HTTP Request to own instance | Metasearch across configured upstream engines | Software is open source; hosting, electricity and upstream access are not automatically free. Use existing local machine only; obey each upstream's terms and rate limits. |
 | SRC-04 | Wikidata Query Service / SPARQL | HTTP Request | Structured organisation/place facts and identifiers | Public service; query limits and data licensing/attribution apply. Not a comprehensive business directory. |
-| SRC-05 | Foursquare Open Source Places (OS Places) | Download/import adapter | Place records from published open dataset | Dataset terms, attribution, version and commercial-use rights must be checked for each release. Do not assume a free unlimited API. |
-| SRC-06 | Overture Maps | Download/import adapter | Places and geospatial business records | Open dataset; check release-specific licence, attribution, coverage and update cadence. |
+| SRC-05 | Foursquare Open Source Places (OS Places) | HTTP Request to local Iceberg adapter | Place records from published open dataset | Dataset terms, attribution, version and commercial-use rights must be checked for each release. Do not assume a free unlimited API. |
+| SRC-06 | Overture Maps | HTTP Request to local DuckDB/GeoParquet adapter | Places and geospatial business records | Open dataset; check release-specific licence, attribution, coverage and update cadence. |
 | SRC-07 | data.gov.in | HTTP Request / dataset import | Indian public datasets and sector/business-related data where published | Dataset/API-specific terms, key requirements and reuse licence must be checked. |
-| SRC-08 | OpenCity Bengaluru | Dataset download/import | Bengaluru civic and public datasets that are relevant to business discovery | Dataset-specific licence, attribution, completeness and update frequency apply. |
+| SRC-08 | OpenCity Bengaluru | Public CKAN package-search API | Bengaluru civic and public dataset metadata; not necessarily business leads | Dataset-specific licence, attribution, completeness and update frequency apply. |
 | SRC-09 | Google Alerts RSS (where an RSS feed is available) | RSS Feed Read / Trigger | New public mentions, business launches and sector news | Free monitoring; coverage and feed availability are not guaranteed. |
 | SRC-10 | GitHub Search API | HTTP Request | Discover open-source audit, crawler and enrichment tools; not a general business lead source | Public API rate limits and GitHub terms apply. |
-| SRC-11 | Common Crawl | Dataset/index adapter | Public web crawl index for research and discovery | Free dataset access; substantial local processing/storage may be required. Honour site policies and data rights. |
+| SRC-11 | Common Crawl | Latest-index catalogue + CDX HTTP requests | Public web crawl index for research and discovery | Free dataset access; substantial local processing/storage may be required. Honour site policies and data rights. |
 | SRC-12 | Internet Archive CDX | HTTP Request | Historical website snapshots and change research | Public service subject to availability and usage policies; not a current-contact source. |
 | SRC-13 | Google Search | Human-assisted research; only approved/authorised interfaces for automation | Discover official websites, public contact pages and business information | Manual research is separate from API access. No scraping result pages or bypassing restrictions. No assumption of a free unrestricted search API. |
 | SRC-14 | Google Maps | Human-assisted research; approved API only if separately approved | Local business discovery and verification | Manual research only in this design. Maps Platform API has billing/usage conditions; not an unlimited free bulk lead API. |
@@ -138,8 +138,8 @@ The Module 2 API expansion is maintained in [docs/21-module-2-additional-busines
 | OpenStreetMap Overpass | HTTP adapter + normalizer; radius/centre query | Enable explicitly; respect public instance fair-use |
 | Wikidata SPARQL | HTTP adapter + radius-aware query | Enable explicitly; supplementary coverage |
 | SearXNG | HTTP adapter + normalizer | Existing SearXNG instance URL; JSON output enabled |
-| Overture Maps | Adapter contract; fail-closed | Local DuckDB/GeoParquet query service |
-| Foursquare OS Places | Adapter contract; fail-closed | Places Portal access token + Iceberg-compatible query service |
+| Overture Maps | HTTP Request configured; fail-closed unless adapter URL set | Local DuckDB/GeoParquet query service at OVERTURE_ADAPTER_URL |
+| Foursquare OS Places | HTTP Request configured; fail-closed unless adapter URL/token set | Places Portal access token + Iceberg-compatible query service at FSQ_OS_ADAPTER_URL |
 | OpenCity Bengaluru | Public CKAN package-search API + normalizer | Review each returned dataset's relevance and licence; outputs are dataset candidates |
 | Google Alerts RSS | RSS reader + normalizer | User-created Google Alerts RSS feed URL |
 | CSV/XLSX | Token-protected CSV and XLSX webhook routes + Extract From File + normalizer | Set FILE_IMPORT_ENABLED and FILE_IMPORT_TOKEN in n8n process environment |
