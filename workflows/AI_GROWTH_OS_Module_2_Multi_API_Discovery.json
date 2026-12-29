@@ -1350,7 +1350,7 @@
     },
     {
       "id": "node_src_15_csv_xlsx_licensed_imports_dataset_adapter_contract",
-      "name": "SRC-15 | CSV XLSX Licensed Imports | Dataset Adapter Contract",
+      "name": "SRC-15 | CSV XLSX Licensed Imports | Manual Trigger Status",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -3019,7 +3019,7 @@
       "main": [
         [
           {
-            "node": "SRC-15 | CSV XLSX Licensed Imports | Dataset Adapter Contract",
+            "node": "SRC-15 | CSV XLSX Licensed Imports | Manual Trigger Status",
             "type": "main",
             "index": 0
           }
@@ -3033,7 +3033,7 @@
         ]
       ]
     },
-    "SRC-15 | CSV XLSX Licensed Imports | Dataset Adapter Contract": {
+    "SRC-15 | CSV XLSX Licensed Imports | Manual Trigger Status": {
       "main": [
         [
           {
