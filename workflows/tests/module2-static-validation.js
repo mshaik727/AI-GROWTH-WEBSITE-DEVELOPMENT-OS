@@ -178,6 +178,15 @@ console.log("PASS: dedupe/provenance, no-website retention, ID-only retention an
 
 const ccGate = nodes.find(node => node.name === "SRC-11 | Common Crawl Index | Enable Gate");
 ok(workflow.connections[ccGate.name].main[1]?.[0]?.node === "SRC-11 | Common Crawl Index | Normalize Results", "Disabled Common Crawl must emit a status item so the append merge does not wait forever.");
+
+ok(gates.every(gate => (workflow.connections[gate.name]?.main?.[1] || []).length === 1), "Every disabled source gate must route to its normalizer and emit a status item.");
+const mergeA = nodes.find(node => node.name === "08A | Append Discovery Sources 01–09");
+const mergeB = nodes.find(node => node.name === "08B | Append Discovery Sources 10–18");
+const inputEdges = targetName => Object.values(workflow.connections).flatMap(connection => connection.main || []).flat().filter(edge => edge.node === targetName);
+ok(inputEdges(mergeA.name).length === 9 && inputEdges(mergeB.name).length === 8, "Append merge input counts must exactly match connected source branches.");
+const dataGovGate = nodes.find(node => node.name === "SRC-07 | data.gov.in | Enable Gate");
+ok(dataGovGate.parameters.conditions.conditions.some(condition => String(condition.leftValue).includes("DATA_GOV_IN_RESOURCE_ID")), "data.gov.in must also require its resource ID.");
+
 const fileNormalizer = nodes.find(node => node.id === "node_src_15_csv_xlsx_licensed_imports_normalize_results");
 ok(workflow.connections[fileNormalizer.name].main[0]?.[0]?.node === "09 | Merge Duplicate Businesses & Preserve Provenance", "CSV/XLSX uploads must bypass the manual-run multi-source merge.");
 ok(!names.has("SRC-15 | CSV XLSX Licensed Imports | Enable Gate") && !names.has("SRC-15 | CSV XLSX Licensed Imports | Manual Trigger Status"), "Remove the unused manual file-import placeholder branch.");
