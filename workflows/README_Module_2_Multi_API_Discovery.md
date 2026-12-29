@@ -75,6 +75,7 @@ HERE_API_KEY=
 
 LANGSEARCH_API_KEY=
 SEARXNG_BASE_URL=
+OPENCITY_BASE_URL=https://data.opencity.in
 OVERTURE_ADAPTER_URL=
 FSQ_OS_ADAPTER_URL=
 FSQ_OS_TOKEN=
@@ -84,6 +85,29 @@ GOOGLE_ALERTS_RSS_URL=
 COMMON_CRAWL_URL_PATTERN=
 IA_URL_PATTERN=
 ```
+
+### Local dataset adapter request contract
+
+When configured, the Overture and Foursquare OS HTTP Request nodes send a POST JSON body with `city`, `state`, `country`, `latitude`, `longitude`, `radius_meters`, `limit`, `category`, and `search_term`.
+
+Return JSON in this shape:
+```json
+{
+  "results": [
+    {
+      "id": "provider-record-id",
+      "name": "Business name",
+      "category": "business category",
+      "address": "Public business address",
+      "phone": null,
+      "website": null,
+      "latitude": 12.97,
+      "longitude": 77.59
+    }
+  ]
+}
+```
+The Foursquare OS request adds `Authorization: Bearer $FSQ_OS_TOKEN`; the adapter must use this token only to authenticate to the Foursquare Places Portal Iceberg catalog and must never echo it in results or logs. Overture uses public GeoParquet data and does not need a token. These are adapter contracts only: no local DuckDB/Iceberg service is bundled or claimed to be running.
 
 ### AI selection
 
@@ -175,7 +199,7 @@ The workflow includes two raw-body webhook routes (one CSV, one XLSX). Both are 
 FILE_IMPORT_ENABLED=true
 FILE_IMPORT_TOKEN=<long-random-secret>
 ```
-Set these in the **n8n process environment**, not only in the Fastify API `.env`. Keep the workflow inactive until the token is set. The upload routes expect the file as the raw request body (not multipart form-data), with the file binary field named `data`.
+Set `FILE_IMPORT_ENABLED=true` and `FILE_IMPORT_TOKEN` in the **n8n process environment**, not only in the Fastify API `.env`. Keep the workflow inactive until the token is set. The upload routes expect the file as the raw request body (not multipart form-data), with the file binary field named `data`.
 
 Use the test webhook URL shown by n8n while manually listening, or the production webhook URL only after deliberate activation. Example CSV upload:
 ```powershell
