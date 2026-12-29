@@ -61,7 +61,7 @@ const normalizers = sourceIds.map(id => nodes.find(node => node.id === id));
 ok(normalizers.every(Boolean) && normalizers.length === 18, "All 18 source normalizers must exist.");
 ok(normalizers.every(node => node.parameters.mode === "runOnceForAllItems" && node.parameters.jsCode.includes("$input.all()") && !/\$json\b/.test(node.parameters.jsCode)), "All 18 normalizers must use $input.all() in all-items mode.");
 
-const gates = nodes.filter(node => node.type === "n8n-nodes-base.if" && node.name.includes("Enable Gate"));
+const gates = nodes.filter(node => node.type === "n8n-nodes-base.if" && node.name.includes("Enable Gate") && !node.name.includes("SQLite"));
 ok(gates.length === 17, "The 17 non-file source branches must have independent enable gates; file imports use their own secure gates.");
 const merges = nodes.filter(node => node.type === "n8n-nodes-base.merge");
 ok(merges.length === 3 && merges.every(node => (node.parameters.numberInputs || 2) <= 10) && merges.find(node => node.name.includes("10–18"))?.parameters.numberInputs === 8, "Three append merges; the second merge must have eight connected source inputs after file-import isolation.");
