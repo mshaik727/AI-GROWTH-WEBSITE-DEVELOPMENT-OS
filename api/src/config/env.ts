@@ -94,6 +94,7 @@ if (config.mode === "mock" && !config.mockOnly) {
 if (process.env.DATABASE_TYPE && process.env.DATABASE_TYPE !== "sqlite") {
   throw new Error("Only the approved SQLite architecture is permitted.");
 }
+if (config.databaseEnabled && !config.leadApiToken) throw new Error("DATABASE_ENABLED=true requires LEAD_API_TOKEN.");
 if (config.databaseWriteEnabled && (!config.databaseEnabled || !config.allowDatabaseWrites)) throw new Error("SQLite writes require DATABASE_ENABLED=true and ALLOW_DATABASE_WRITES=true.");
 if (config.allowDatabaseWrites && (!config.databaseEnabled || !config.databaseWriteEnabled)) throw new Error("ALLOW_DATABASE_WRITES=true requires both DATABASE_ENABLED=true and DATABASE_WRITE_ENABLED=true.");
 if (config.databaseWriteEnabled && !config.leadApiToken) throw new Error("SQLite write mode requires LEAD_API_TOKEN.");
