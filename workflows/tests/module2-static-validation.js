@@ -18,7 +18,7 @@ function runCode(node, inputItems, nodeLookup = {}) {
   return new Function("$input", "$", node.parameters.jsCode)(input, lookup);
 }
 
-ok(nodes.length === 76, "Expected 76 nodes after separating webhook imports from manual source fan-in.");
+ok(nodes.length === 79, "Expected 79 nodes after adding gated SQLite persistence.");
 ok(ids.size === nodes.length, "Node IDs must be unique.");
 ok(workflow.active === false, "Workflow must remain inactive.");
 
