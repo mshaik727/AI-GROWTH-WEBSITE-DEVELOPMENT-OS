@@ -60,6 +60,12 @@ test("API starts and keeps restricted capabilities disabled", {
     assert.equal(health.capabilities.databaseWrites, false);
     assert.equal(health.capabilities.outreach, false);
 
+    const blockedWrite = await fetch(`${BASE_URL}/api/leads/bulk`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ leads: [{ businessName: "Must Not Persist" }] })
+    });
+    assert.equal(blockedWrite.status, 503, "SQLite writes must be disabled by default.");
+
     const response = await fetch(`${BASE_URL}/`);
     assert.equal(response.status, 200);
 
