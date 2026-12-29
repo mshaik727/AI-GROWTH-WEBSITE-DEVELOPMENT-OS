@@ -2617,7 +2617,8 @@
       },
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 1000
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "node_sqlite_persistence_disabled",
