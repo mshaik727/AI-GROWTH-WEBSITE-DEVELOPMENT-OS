@@ -18,7 +18,7 @@ function runCode(node, inputItems, nodeLookup = {}) {
   return new Function("$input", "$", node.parameters.jsCode)(input, lookup);
 }
 
-ok(nodes.length === 78, "Expected 78 nodes including secure file upload and Common Crawl index discovery.");
+ok(nodes.length === 76, "Expected 76 nodes after separating webhook imports from manual source fan-in.");
 ok(ids.size === nodes.length, "Node IDs must be unique.");
 ok(workflow.active === false, "Workflow must remain inactive.");
 
@@ -41,7 +41,7 @@ while (changed) {
     }
   }
 }
-ok(nodes.every(node => reachable.has(node.name)), "Every node must be reachable from the manual trigger.");
+ok(nodes.every(node => reachable.has(node.name)), "Every node must be reachable from at least one workflow trigger.");
 
 const codeNodes = nodes.filter(node => node.type === "n8n-nodes-base.code");
 const codeSyntaxErrors = [];
@@ -62,9 +62,9 @@ ok(normalizers.every(Boolean) && normalizers.length === 18, "All 18 source norma
 ok(normalizers.every(node => node.parameters.mode === "runOnceForAllItems" && node.parameters.jsCode.includes("$input.all()") && !/\$json\b/.test(node.parameters.jsCode)), "All 18 normalizers must use $input.all() in all-items mode.");
 
 const gates = nodes.filter(node => node.type === "n8n-nodes-base.if" && node.name.includes("Enable Gate"));
-ok(gates.length === 18, "All 18 source branches must have independent enable gates.");
+ok(gates.length === 17, "The 17 non-file source branches must have independent enable gates; file imports use their own secure gates.");
 const merges = nodes.filter(node => node.type === "n8n-nodes-base.merge");
-ok(merges.length === 3 && merges.every(node => (node.parameters.numberInputs || 2) <= 10), "Three append merges, each within the 10-input limit.");
+ok(merges.length === 3 && merges.every(node => (node.parameters.numberInputs || 2) <= 10) && merges.find(node => node.name.includes("10–18"))?.parameters.numberInputs === 8, "Three append merges; the second merge must have eight connected source inputs after file-import isolation.");
 const adapters = nodes.filter(node => node.name.includes("Overture Maps Dataset | DuckDB Adapter Request") || node.name.includes("Foursquare OS Places Dataset | Iceberg Adapter Request"));
 ok(adapters.length === 2 && adapters.every(node => node.type === "n8n-nodes-base.httpRequest" && node.parameters.method === "POST"), "Overture and Foursquare OS must call their configured local dataset query adapters.");
 
@@ -175,4 +175,33 @@ ok(configNode.parameters.assignments.assignments.find(item => item.name === "ai_
 console.log("PASS: " + passed + " Module 2 structural and fixture assertions.");
 console.log("PASS: 18/18 source normalizer fixtures; 4/4 AI parser fixtures.");
 console.log("PASS: dedupe/provenance, no-website retention, ID-only retention and AI limit.");
+
+const ccGate = nodes.find(node => node.name === "SRC-11 | Common Crawl Index | Enable Gate");
+ok(workflow.connections[ccGate.name].main[1]?.[0]?.node === "SRC-11 | Common Crawl Index | Normalize Results", "Disabled Common Crawl must emit a status item so the append merge does not wait forever.");
+const fileNormalizer = nodes.find(node => node.id === "node_src_15_csv_xlsx_licensed_imports_normalize_results");
+ok(workflow.connections[fileNormalizer.name].main[0]?.[0]?.node === "09 | Merge Duplicate Businesses & Preserve Provenance", "CSV/XLSX uploads must bypass the manual-run multi-source merge.");
+ok(!names.has("SRC-15 | CSV XLSX Licensed Imports | Enable Gate") && !names.has("SRC-15 | CSV XLSX Licensed Imports | Manual Trigger Status"), "Remove the unused manual file-import placeholder branch.");
+const apiKeyRequirements = {
+ "SRC-16 | Mappls | Enable Gate":"MAPPLS_API_KEY",
+ "SRC-18 | Geoapify | Enable Gate":"GEOAPIFY_API_KEY",
+ "SRC-19 | Foursquare | Enable Gate":"FOURSQUARE_API_KEY",
+ "SRC-20 | Google Places | Enable Gate":"GOOGLE_MAPS_API_KEY",
+ "SRC-21 | TomTom | Enable Gate":"TOMTOM_API_KEY",
+ "SRC-22 | HERE | Enable Gate":"HERE_API_KEY",
+ "SRC-02 | LangSearch Web Search | Enable Gate":"LANGSEARCH_API_KEY",
+ "SRC-07 | data.gov.in | Enable Gate":"DATA_GOV_IN_API_KEY"
+};
+for (const [name,key] of Object.entries(apiKeyRequirements)) {
+ const gate=nodes.find(node=>node.name===name);
+ ok(gate && gate.parameters.conditions.conditions.some(condition=>String(condition.leftValue).includes(key)), name+" must fail closed when its API key is missing.");
+}
+const providerKeys=["OPENROUTER_API_KEY","GEMINI_API_KEY","NVIDIA_API_KEY","GROQ_API_KEY"];
+ok(router.parameters.rules.values.every((rule,index)=>rule.conditions.conditions.some(condition=>String(condition.leftValue).includes(providerKeys[index]))), "Each AI provider route must require its own configured key.");
+const unkeyed = runCode(dedupe,[{businessName:"Name Only Prospect",discoverySource:"CSV XLSX Licensed Imports"}]);
+ok(unkeyed.length===1 && unkeyed[0].json.businessName==="Name Only Prospect", "A business with no website, phone, address, city or provider ID must not be dropped.");
+const noConfig = runCode(csvNorm,[{row:{businessName:"Webhook Imported Prospect",id:"webhook-1"}}],{"02 | Configure India Search":{isExecuted:false,first:()=>{throw new Error("Manual config was not executed");}}});
+ok(noConfig[0].json.businessName==="Webhook Imported Prospect", "Webhook import normalizer must not require the manual trigger's configuration node.");
+const webhookDedupe = runCode(dedupe,[{businessName:"Webhook Imported Prospect",discoverySource:"CSV XLSX Licensed Imports",sourceRecordId:"webhook-1"}],{"02 | Configure India Search":{isExecuted:false,first:()=>{throw new Error("Manual config was not executed");}}});
+ok(webhookDedupe.length===1 && webhookDedupe[0].json.aiEligible===true, "Webhook imports must dedupe and apply a safe default AI limit without manual-run config.");
+
 console.log("NOTE: This is a local fixture/static harness, not an execution in a live n8n instance.");
