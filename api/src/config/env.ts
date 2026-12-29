@@ -48,6 +48,10 @@ const config = Object.freeze({
   allowExternalApiCalls: readBoolean("ALLOW_EXTERNAL_API_CALLS"),
   allowAI: readBoolean("ALLOW_AI"),
   allowDatabaseWrites: readBoolean("ALLOW_DATABASE_WRITES"),
+  databaseEnabled: readBoolean("DATABASE_ENABLED"),
+  databaseWriteEnabled: readBoolean("DATABASE_WRITE_ENABLED"),
+  databasePath: process.env.DATABASE_PATH ?? "./data/ai-growth-os.sqlite",
+  leadApiToken: process.env.LEAD_API_TOKEN?.trim() ?? "",
   allowOutreach: readBoolean("ALLOW_OUTREACH"),
   humanReviewRequired: readBoolean("HUMAN_REVIEW_REQUIRED", true),
   outreachApprovalRequired: readBoolean("OUTREACH_APPROVAL_REQUIRED", true),
@@ -56,8 +60,8 @@ const config = Object.freeze({
 });
 
 const restrictedSwitches = [
-  "ALLOW_AI", "ALLOW_DATABASE_WRITES", "ALLOW_OUTREACH", "ALLOW_AUTOMATION",
-  "DATABASE_ENABLED", "DATABASE_WRITE_ENABLED", "OPENROUTER_ENABLED", "GEMINI_ENABLED",
+  "ALLOW_AI", "ALLOW_OUTREACH", "ALLOW_AUTOMATION",
+  "OPENROUTER_ENABLED", "GEMINI_ENABLED",
   "FREELLMAPI_ENABLED", "N8N_WORKFLOW_ACTIVE", "DISCOVERY_ENABLED",
   "WEBSITE_ANALYSIS_ENABLED", "SEO_AUDIT_ENABLED", "DIGITAL_PRESENCE_ANALYSIS_ENABLED",
   "LEAD_QUALIFICATION_ENABLED", "LEAD_SCORING_ENABLED", "EMAIL_OUTREACH_ENABLED",
@@ -87,9 +91,19 @@ if (config.mode === "live" && (!config.allowLiveProviders || !config.allowExtern
 if (config.mode === "mock" && !config.mockOnly) {
   throw new Error("APP_MODE=mock requires MOCK_ONLY=true.");
 }
+if (config.mode === "mock" && (config.allowLiveProviders || config.allowExternalApiCalls)) {
+  throw new Error("Live provider and external API gates must remain disabled in mock mode.");
+}
+if (process.env.DISCOVERY_MODE && process.env.DISCOVERY_MODE !== "mock") {
+  throw new Error("DISCOVERY_MODE must remain mock until live discovery is explicitly configured.");
+}
 if (process.env.DATABASE_TYPE && process.env.DATABASE_TYPE !== "sqlite") {
   throw new Error("Only the approved SQLite architecture is permitted.");
 }
+if (config.databaseEnabled && !config.leadApiToken) throw new Error("DATABASE_ENABLED=true requires LEAD_API_TOKEN.");
+if (config.databaseWriteEnabled && (!config.databaseEnabled || !config.allowDatabaseWrites)) throw new Error("SQLite writes require DATABASE_ENABLED=true and ALLOW_DATABASE_WRITES=true.");
+if (config.allowDatabaseWrites && (!config.databaseEnabled || !config.databaseWriteEnabled)) throw new Error("ALLOW_DATABASE_WRITES=true requires both DATABASE_ENABLED=true and DATABASE_WRITE_ENABLED=true.");
+if (config.databaseWriteEnabled && !config.leadApiToken) throw new Error("SQLite write mode requires LEAD_API_TOKEN.");
 if (!config.humanReviewRequired) throw new Error("Human review must remain mandatory.");
 if (!config.outreachApprovalRequired) throw new Error("Outreach approval must remain mandatory.");
 if (!config.logRedactSecrets) throw new Error("Secret redaction must remain enabled.");

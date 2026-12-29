@@ -1,7 +1,7 @@
 # Multi-Source Search Registry
 **Project:** AI Growth Website Development OS  
-**Revision:** 2026-12-29  
-**Status:** Registry/design document. Six API branches plus twelve additional source branches are represented in the Module 2 workflow export. Optional branches are disabled by default; dataset adapters remain contracts until their ingestion services are implemented. No provider is claimed live-tested or production-operational.
+**Revision:** 2026-12-30  
+**Status:** Module 2 contains 18 independent source branches: 8 API-key sources and 10 no-API-key sources. The workflow remains inactive and no provider is claimed live-tested or production-operational. OpenCity CKAN metadata search and token-protected CSV/XLSX upload routes are implemented; The local DuckDB adapter service for Overture and Foursquare OS Places is now included under `api/adapters`; it still needs local installation, a Foursquare Places Portal token and live query tests.
 
 ## 1. Purpose
 Discover legitimate business prospects for website development, redesign, SEO, local SEO, e-commerce and digital marketing. Initial geographic pilot: Bengaluru, India; city, locality, category and keywords remain configurable.
@@ -14,17 +14,17 @@ Discover legitimate business prospects for website development, redesign, SEO, l
 | SRC-02 | LangSearch | HTTP Request; optional official MCP where supported | Web search results, snippets, source URLs and page context; discover official business contact pages | Conditional free allowance, not unlimited. Verify current plan, daily/token limits, card requirement and terms before enabling. Disable if any payment method or charge is required. |
 | SRC-03 | SearXNG (self-hosted) | HTTP Request to own instance | Metasearch across configured upstream engines | Software is open source; hosting, electricity and upstream access are not automatically free. Use existing local machine only; obey each upstream's terms and rate limits. |
 | SRC-04 | Wikidata Query Service / SPARQL | HTTP Request | Structured organisation/place facts and identifiers | Public service; query limits and data licensing/attribution apply. Not a comprehensive business directory. |
-| SRC-05 | Foursquare Open Source Places (OS Places) | Download/import adapter | Place records from published open dataset | Dataset terms, attribution, version and commercial-use rights must be checked for each release. Do not assume a free unlimited API. |
-| SRC-06 | Overture Maps | Download/import adapter | Places and geospatial business records | Open dataset; check release-specific licence, attribution, coverage and update cadence. |
+| SRC-05 | Foursquare Open Source Places (OS Places) | HTTP Request to local Iceberg adapter | Place records from published open dataset | Dataset terms, attribution, version and commercial-use rights must be checked for each release. Do not assume a free unlimited API. |
+| SRC-06 | Overture Maps | HTTP Request to local DuckDB/GeoParquet adapter | Places and geospatial business records | Open dataset; check release-specific licence, attribution, coverage and update cadence. |
 | SRC-07 | data.gov.in | HTTP Request / dataset import | Indian public datasets and sector/business-related data where published | Dataset/API-specific terms, key requirements and reuse licence must be checked. |
-| SRC-08 | OpenCity Bengaluru | Dataset download/import | Bengaluru civic and public datasets that are relevant to business discovery | Dataset-specific licence, attribution, completeness and update frequency apply. |
+| SRC-08 | OpenCity Bengaluru | Public CKAN package-search API | Bengaluru civic and public dataset metadata; not necessarily business leads | Dataset-specific licence, attribution, completeness and update frequency apply. |
 | SRC-09 | Google Alerts RSS (where an RSS feed is available) | RSS Feed Read / Trigger | New public mentions, business launches and sector news | Free monitoring; coverage and feed availability are not guaranteed. |
 | SRC-10 | GitHub Search API | HTTP Request | Discover open-source audit, crawler and enrichment tools; not a general business lead source | Public API rate limits and GitHub terms apply. |
-| SRC-11 | Common Crawl | Dataset/index adapter | Public web crawl index for research and discovery | Free dataset access; substantial local processing/storage may be required. Honour site policies and data rights. |
+| SRC-11 | Common Crawl | Latest-index catalogue + CDX HTTP requests | Public web crawl index for research and discovery | Free dataset access; substantial local processing/storage may be required. Honour site policies and data rights. |
 | SRC-12 | Internet Archive CDX | HTTP Request | Historical website snapshots and change research | Public service subject to availability and usage policies; not a current-contact source. |
 | SRC-13 | Google Search | Human-assisted research; only approved/authorised interfaces for automation | Discover official websites, public contact pages and business information | Manual research is separate from API access. No scraping result pages or bypassing restrictions. No assumption of a free unrestricted search API. |
 | SRC-14 | Google Maps | Human-assisted research; approved API only if separately approved | Local business discovery and verification | Manual research only in this design. Maps Platform API has billing/usage conditions; not an unlimited free bulk lead API. |
-| SRC-15 | CSV / XLSX imports | Read Binary File / Spreadsheet File | User-provided or appropriately licensed business datasets | No provider fee; verify provenance, licence, consent and data quality before import. |
+| SRC-15 | CSV / XLSX imports | Webhook upload + Extract From File (CSV/XLSX) | User-provided or appropriately licensed business datasets | No provider fee; verify provenance, licence, consent and data quality before import. |
 
 ### Research-only / manual directories
 Justdial, IndiaMART, TradeIndia, Clutch, Yellow Pages, LinkedIn, chambers of commerce and other directories are **manual or authorised-access only** unless a documented, permitted API/export is available. Do not scrape, bypass login, defeat CAPTCHAs, or automate around access controls.
@@ -39,7 +39,7 @@ Do not block the workflow if an optional provider is unavailable. Run providers 
 1. Manual Trigger or Schedule Trigger.
 2. Set / Edit Fields: target city, locality, category, keywords, enabled source IDs, run ID.
 3. Build source-specific query items.
-4. Execute enabled source adapters independently (HTTP Request, RSS Feed Read, or dataset import).
+4. Execute enabled source adapters independently (HTTP Request, RSS Feed Read, CKAN metadata search, secure file upload, or a local DuckDB/Iceberg adapter).
 5. Normalize each provider response to the common record schema.
 6. Merge results; retain one provenance record per source observation.
 7. Deduplicate using website domain, normalized phone, provider ID, and name + address; never merge on name alone.
@@ -124,8 +124,26 @@ If any answer is unknown, card-dependent, paid, or capable of unapproved charges
 
 ## 10. Current Module 2 workflow mapping
 
-The current workflow export contains the six API branches SRC-16/18/19/20/21/22 plus optional branches for SRC-01 Overpass, SRC-02 LangSearch, SRC-03 SearXNG, SRC-04 Wikidata, SRC-05 Foursquare OS Places, SRC-06 Overture, SRC-07 data.gov.in, SRC-08 OpenCity, SRC-09 Google Alerts RSS, SRC-11 Common Crawl, SRC-12 Internet Archive and SRC-15 CSV/XLSX. The new branches have individual enable gates and normalizers. Overpass, Wikidata, LangSearch, SearXNG, data.gov.in, Common Crawl and Internet Archive have HTTP adapters; Google Alerts has an RSS reader. Overture, Foursquare OS Places, OpenCity and CSV/XLSX currently have explicit adapter contracts only and require additional dataset/file ingestion components. Keep every new source disabled until configuration, licence, quota and zero-cost checks pass. The workflow has not been imported or live-executed in the user's n8n instance.
+The current workflow export contains 18 independent source branches: 8 API-key sources (Mappls, Geoapify, Foursquare Places Search, Google Places, TomTom, HERE, LangSearch and data.gov.in) plus 10 no-API-key sources (Overpass, Wikidata, SearXNG, Overture, Foursquare OS Places, OpenCity, Google Alerts RSS, CSV/XLSX, Common Crawl and Internet Archive). All 18 have independent normalizers; the 17 non-file discovery sources have individual enable gates, while CSV/XLSX uses separate token-protected webhook gates. OpenCity now calls the public CKAN package-search API and emits dataset candidates (not business leads). CSV/XLSX now has separate token-protected raw-body webhooks and native Extract From File nodes. Common Crawl discovers the latest index catalogue automatically before querying. Overpass and Wikidata use the configured Bengaluru search centre; SearXNG, Alerts RSS, Common Crawl and Internet Archive remain gated on their required endpoint/feed/domain settings. The local DuckDB adapter service is included for both Overture GeoParquet and Foursquare OS Places Iceberg; install/start it locally, configure the Foursquare Places Portal token, and run controlled live tests before enabling. Keep every source disabled until configuration, licence, quota and zero-cost checks pass. The workflow has not been imported or live-executed in the user's n8n instance.
 
 ## 11. Additional business-search API adapters
 
 The Module 2 API expansion is maintained in [docs/21-module-2-additional-business-search-apis.md](21-module-2-additional-business-search-apis.md). It adds Mappls Nearby and Text Search, Geoapify Places, Foursquare Places, Google Places API (New), TomTom Search/Places, HERE Search, and separately authorised directory-partner API adapters. Each receives its own n8n source branch and retains the existing default-deny and zero-cost activation gates. These are proposed adapters, not yet connected or validated as operational.
+
+
+## 12. Module 2 implementation status (2026-12-30)
+
+| No-key source | Workflow state | Remaining requirement |
+|---|---|---|
+| OpenStreetMap Overpass | HTTP adapter + normalizer; radius/centre query | Enable explicitly; respect public instance fair-use |
+| Wikidata SPARQL | HTTP adapter + radius-aware query | Enable explicitly; supplementary coverage |
+| SearXNG | HTTP adapter + normalizer | Existing SearXNG instance URL; JSON output enabled |
+| Overture Maps | HTTP Request configured; fail-closed unless adapter URL set | Included local DuckDB/GeoParquet service at OVERTURE_ADAPTER_URL; installation and live query test pending |
+| Foursquare OS Places | HTTP Request configured; fail-closed unless adapter URL/token set | Places Portal access token + local DuckDB Iceberg adapter at FSQ_OS_ADAPTER_URL (service code included; live catalog query test pending) |
+| OpenCity Bengaluru | Public CKAN package-search API + normalizer | Review each returned dataset's relevance and licence; outputs are dataset candidates |
+| Google Alerts RSS | RSS reader + normalizer | User-created Google Alerts RSS feed URL |
+| CSV/XLSX | Token-protected CSV and XLSX webhook routes + Extract From File + normalizer | Set FILE_IMPORT_ENABLED and FILE_IMPORT_TOKEN in n8n process environment |
+| Common Crawl | Latest-index catalogue resolver + index request + normalizer | Specific known URL/domain pattern |
+| Internet Archive CDX | CDX request + normalizer | Specific known URL/domain pattern |
+
+The source gates fail closed when required settings are missing. The two remaining dataset adapters are not represented as working connectors until their query services exist. The CSV/XLSX webhook routes require a secret header token; do not activate the workflow without setting that token in n8n and verifying the route in a test workspace.

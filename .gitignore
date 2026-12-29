@@ -9,3 +9,13 @@ api/.env.*
 # Build artifacts
 node_modules/
 dist/
+
+# Local Python dataset adapter environment and bytecode
+api/adapters/.venv/
+api/adapters/__pycache__/
+*.py[cod]
+
+# Local first-test secret and SQLite test databases
+api/.first-test-token
+api/data/*.sqlite
+api/data/*.sqlite-*

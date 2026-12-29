@@ -1,0 +1,26 @@
+name: Module 2 workflow validation
+
+on:
+  push:
+    branches:
+      - fix/module-2-runtime-reliability
+    paths:
+      - "workflows/**"
+      - ".github/workflows/module2-static-validation.yml"
+  pull_request:
+    paths:
+      - "workflows/**"
+      - ".github/workflows/module2-static-validation.yml"
+
+jobs:
+  workflow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate Module 2 workflow fixtures
+        run: node workflows/tests/module2-static-validation.js
