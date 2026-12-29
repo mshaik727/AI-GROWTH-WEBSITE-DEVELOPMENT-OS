@@ -496,8 +496,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1550,
-        400
+        2410,
+        420
       ]
     },
     {
@@ -1475,6 +1475,351 @@
         1050,
         720
       ]
+    },
+    {
+      "id": "ai_gate_openrouter",
+      "name": "AI-01 | Select OpenRouter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ai_provider_openrouter",
+              "leftValue": "={{$env.AI_PROVIDER}}",
+              "rightValue": "openrouter",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $env.OPENROUTER_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {model:\"openrouter/free\",messages:[{role:'system',content:\"You are a cautious B2B website opportunity analyst. Use ONLY the supplied business record and source observations. Do not browse, invent facts, infer contact details, or claim that a website is absent unless the supplied record explicitly establishes that. Return ONLY valid JSON with this schema:\\n{\\\"website_opportunity_score\\\":0,\\\"priority\\\":\\\"low|medium|high\\\",\\\"website_status\\\":\\\"present|not_found_in_sources|unknown\\\",\\\"website_quality_assessment\\\":\\\"string\\\",\\\"growth_opportunities\\\":[\\\"string\\\"],\\\"evidence\\\":[\\\"specific supplied facts only\\\"],\\\"missing_data\\\":[\\\"string\\\"],\\\"confidence\\\":\\\"low|medium|high\\\",\\\"recommended_next_step\\\":\\\"string\\\",\\\"outreach_draft\\\":\\\"short draft only; never send\\\"}\\nScore the opportunity based on evidence, not assumptions. If the record has no website field, use not_found_in_sources, not proof that the business has no website.\"},{role:'user',content:'Qualify this business lead using the system rules. Lead data: ' + JSON.stringify({businessName:$json.businessName,category:$json.category,address:$json.address,city:$json.city,state:$json.state,website:$json.website,phone:$json.phone,sourceObservations:$json.sourceObservations,discoverySource:$json.discoverySource})}],temperature:0.2,max_tokens:1200,response_format:{type:'json_object'}} }}"
+      },
+      "id": "ai_request_openrouter",
+      "name": "AI-01 | OpenRouter Lead Qualification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        80
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const responses=$input.all();\nconst leads=$('09 | Merge Duplicate Businesses & Preserve Provenance').all();\nconst pickText=body=>{\n  if(Array.isArray(body?.choices)) return body.choices[0]?.message?.content || null;\n  if(Array.isArray(body?.candidates)) return body.candidates[0]?.content?.parts?.map(p=>p.text||\"\").join(\"\\\\n\") || null;\n  return null;\n};\nconst parseJson=value=>{\n  if(!value) return null;\n  const cleaned=String(value).replace(/^\\\\s*```(?:json)?/i,\"\").replace(/```\\\\s*$/,\"\").trim();\n  try{return JSON.parse(cleaned);}catch{return null;}\n};\nreturn responses.map((item,index)=>{\n  const body=item.json||{};\n  const lead=leads[index]?.json||{};\n  const text=pickText(body);\n  const result=parseJson(text);\n  const failed=!result || !!body.error || !!body.statusCode;\n  return {json:{...lead,aiProvider:\"OpenRouter\",aiStatus:failed?\"provider_error\":\"qualified_for_human_review\",aiQualification:result,aiRawResponse:text,aiError:failed?(body.error?.message||body.message||\"Provider returned no valid JSON qualification\"):null,aiReviewedAt:new Date().toISOString()}};\n});"
+      },
+      "id": "ai_parse_openrouter",
+      "name": "AI-01 | Parse OpenRouter Qualification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2110,
+        80
+      ]
+    },
+    {
+      "id": "ai_gate_gemini",
+      "name": "AI-02 | Select Google Gemini",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ai_provider_gemini",
+              "leftValue": "={{$env.AI_PROVIDER}}",
+              "rightValue": "gemini",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/{{$env.GEMINI_MODEL || 'gemini-3.5-flash-lite'}}:generateContent",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{$env.GEMINI_API_KEY}}"
+            }
+          ]
+        },
+        "jsonBody": "={{ {systemInstruction:{parts:[{text:\"You are a cautious B2B website opportunity analyst. Use ONLY the supplied business record and source observations. Do not browse, invent facts, infer contact details, or claim that a website is absent unless the supplied record explicitly establishes that. Return ONLY valid JSON with this schema:\\n{\\\"website_opportunity_score\\\":0,\\\"priority\\\":\\\"low|medium|high\\\",\\\"website_status\\\":\\\"present|not_found_in_sources|unknown\\\",\\\"website_quality_assessment\\\":\\\"string\\\",\\\"growth_opportunities\\\":[\\\"string\\\"],\\\"evidence\\\":[\\\"specific supplied facts only\\\"],\\\"missing_data\\\":[\\\"string\\\"],\\\"confidence\\\":\\\"low|medium|high\\\",\\\"recommended_next_step\\\":\\\"string\\\",\\\"outreach_draft\\\":\\\"short draft only; never send\\\"}\\nScore the opportunity based on evidence, not assumptions. If the record has no website field, use not_found_in_sources, not proof that the business has no website.\"}]},contents:[{role:'user',parts:[{text:'Qualify this business lead using the system rules. Lead data: ' + JSON.stringify({businessName:$json.businessName,category:$json.category,address:$json.address,city:$json.city,state:$json.state,website:$json.website,phone:$json.phone,sourceObservations:$json.sourceObservations,discoverySource:$json.discoverySource})}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2,maxOutputTokens:1200}} }}"
+      },
+      "id": "ai_request_gemini",
+      "name": "AI-02 | Google Gemini Lead Qualification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const responses=$input.all();\nconst leads=$('09 | Merge Duplicate Businesses & Preserve Provenance').all();\nconst pickText=body=>{\n  if(Array.isArray(body?.choices)) return body.choices[0]?.message?.content || null;\n  if(Array.isArray(body?.candidates)) return body.candidates[0]?.content?.parts?.map(p=>p.text||\"\").join(\"\\\\n\") || null;\n  return null;\n};\nconst parseJson=value=>{\n  if(!value) return null;\n  const cleaned=String(value).replace(/^\\\\s*```(?:json)?/i,\"\").replace(/```\\\\s*$/,\"\").trim();\n  try{return JSON.parse(cleaned);}catch{return null;}\n};\nreturn responses.map((item,index)=>{\n  const body=item.json||{};\n  const lead=leads[index]?.json||{};\n  const text=pickText(body);\n  const result=parseJson(text);\n  const failed=!result || !!body.error || !!body.statusCode;\n  return {json:{...lead,aiProvider:\"Google Gemini\",aiStatus:failed?\"provider_error\":\"qualified_for_human_review\",aiQualification:result,aiRawResponse:text,aiError:failed?(body.error?.message||body.message||\"Provider returned no valid JSON qualification\"):null,aiReviewedAt:new Date().toISOString()}};\n});"
+      },
+      "id": "ai_parse_gemini",
+      "name": "AI-02 | Parse Google Gemini Qualification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2110,
+        300
+      ]
+    },
+    {
+      "id": "ai_gate_nvidia",
+      "name": "AI-03 | Select NVIDIA NIM",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        520
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ai_provider_nvidia",
+              "leftValue": "={{$env.AI_PROVIDER}}",
+              "rightValue": "nvidia",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://integrate.api.nvidia.com/v1/chat/completions",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $env.NVIDIA_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {model:\"nvidia/nemotron-3.5-super-vl-120b-a12b\",messages:[{role:'system',content:\"You are a cautious B2B website opportunity analyst. Use ONLY the supplied business record and source observations. Do not browse, invent facts, infer contact details, or claim that a website is absent unless the supplied record explicitly establishes that. Return ONLY valid JSON with this schema:\\n{\\\"website_opportunity_score\\\":0,\\\"priority\\\":\\\"low|medium|high\\\",\\\"website_status\\\":\\\"present|not_found_in_sources|unknown\\\",\\\"website_quality_assessment\\\":\\\"string\\\",\\\"growth_opportunities\\\":[\\\"string\\\"],\\\"evidence\\\":[\\\"specific supplied facts only\\\"],\\\"missing_data\\\":[\\\"string\\\"],\\\"confidence\\\":\\\"low|medium|high\\\",\\\"recommended_next_step\\\":\\\"string\\\",\\\"outreach_draft\\\":\\\"short draft only; never send\\\"}\\nScore the opportunity based on evidence, not assumptions. If the record has no website field, use not_found_in_sources, not proof that the business has no website.\"},{role:'user',content:'Qualify this business lead using the system rules. Lead data: ' + JSON.stringify({businessName:$json.businessName,category:$json.category,address:$json.address,city:$json.city,state:$json.state,website:$json.website,phone:$json.phone,sourceObservations:$json.sourceObservations,discoverySource:$json.discoverySource})}],temperature:0.2,max_tokens:1200,response_format:{type:'json_object'}} }}"
+      },
+      "id": "ai_request_nvidia",
+      "name": "AI-03 | NVIDIA NIM Lead Qualification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        520
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const responses=$input.all();\nconst leads=$('09 | Merge Duplicate Businesses & Preserve Provenance').all();\nconst pickText=body=>{\n  if(Array.isArray(body?.choices)) return body.choices[0]?.message?.content || null;\n  if(Array.isArray(body?.candidates)) return body.candidates[0]?.content?.parts?.map(p=>p.text||\"\").join(\"\\\\n\") || null;\n  return null;\n};\nconst parseJson=value=>{\n  if(!value) return null;\n  const cleaned=String(value).replace(/^\\\\s*```(?:json)?/i,\"\").replace(/```\\\\s*$/,\"\").trim();\n  try{return JSON.parse(cleaned);}catch{return null;}\n};\nreturn responses.map((item,index)=>{\n  const body=item.json||{};\n  const lead=leads[index]?.json||{};\n  const text=pickText(body);\n  const result=parseJson(text);\n  const failed=!result || !!body.error || !!body.statusCode;\n  return {json:{...lead,aiProvider:\"NVIDIA NIM\",aiStatus:failed?\"provider_error\":\"qualified_for_human_review\",aiQualification:result,aiRawResponse:text,aiError:failed?(body.error?.message||body.message||\"Provider returned no valid JSON qualification\"):null,aiReviewedAt:new Date().toISOString()}};\n});"
+      },
+      "id": "ai_parse_nvidia",
+      "name": "AI-03 | Parse NVIDIA NIM Qualification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2110,
+        520
+      ]
+    },
+    {
+      "id": "ai_gate_groq",
+      "name": "AI-04 | Select Groq",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        740
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ai_provider_groq",
+              "leftValue": "={{$env.AI_PROVIDER}}",
+              "rightValue": "groq",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $env.GROQ_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {model:\"openai/gpt-oss-20b\",messages:[{role:'system',content:\"You are a cautious B2B website opportunity analyst. Use ONLY the supplied business record and source observations. Do not browse, invent facts, infer contact details, or claim that a website is absent unless the supplied record explicitly establishes that. Return ONLY valid JSON with this schema:\\n{\\\"website_opportunity_score\\\":0,\\\"priority\\\":\\\"low|medium|high\\\",\\\"website_status\\\":\\\"present|not_found_in_sources|unknown\\\",\\\"website_quality_assessment\\\":\\\"string\\\",\\\"growth_opportunities\\\":[\\\"string\\\"],\\\"evidence\\\":[\\\"specific supplied facts only\\\"],\\\"missing_data\\\":[\\\"string\\\"],\\\"confidence\\\":\\\"low|medium|high\\\",\\\"recommended_next_step\\\":\\\"string\\\",\\\"outreach_draft\\\":\\\"short draft only; never send\\\"}\\nScore the opportunity based on evidence, not assumptions. If the record has no website field, use not_found_in_sources, not proof that the business has no website.\"},{role:'user',content:'Qualify this business lead using the system rules. Lead data: ' + JSON.stringify({businessName:$json.businessName,category:$json.category,address:$json.address,city:$json.city,state:$json.state,website:$json.website,phone:$json.phone,sourceObservations:$json.sourceObservations,discoverySource:$json.discoverySource})}],temperature:0.2,max_tokens:1200,response_format:{type:'json_object'}} }}"
+      },
+      "id": "ai_request_groq",
+      "name": "AI-04 | Groq Lead Qualification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        740
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const responses=$input.all();\nconst leads=$('09 | Merge Duplicate Businesses & Preserve Provenance').all();\nconst pickText=body=>{\n  if(Array.isArray(body?.choices)) return body.choices[0]?.message?.content || null;\n  if(Array.isArray(body?.candidates)) return body.candidates[0]?.content?.parts?.map(p=>p.text||\"\").join(\"\\\\n\") || null;\n  return null;\n};\nconst parseJson=value=>{\n  if(!value) return null;\n  const cleaned=String(value).replace(/^\\\\s*```(?:json)?/i,\"\").replace(/```\\\\s*$/,\"\").trim();\n  try{return JSON.parse(cleaned);}catch{return null;}\n};\nreturn responses.map((item,index)=>{\n  const body=item.json||{};\n  const lead=leads[index]?.json||{};\n  const text=pickText(body);\n  const result=parseJson(text);\n  const failed=!result || !!body.error || !!body.statusCode;\n  return {json:{...lead,aiProvider:\"Groq\",aiStatus:failed?\"provider_error\":\"qualified_for_human_review\",aiQualification:result,aiRawResponse:text,aiError:failed?(body.error?.message||body.message||\"Provider returned no valid JSON qualification\"):null,aiReviewedAt:new Date().toISOString()}};\n});"
+      },
+      "id": "ai_parse_groq",
+      "name": "AI-04 | Parse Groq Qualification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2110,
+        740
+      ]
     }
   ],
   "connections": {
@@ -1721,7 +2066,7 @@
       "main": [
         [
           {
-            "node": "10 | Return Discovered Leads",
+            "node": "AI-01 | Select OpenRouter",
             "type": "main",
             "index": 0
           }
@@ -2367,6 +2712,166 @@
         [
           {
             "node": "09 | Merge Duplicate Businesses & Preserve Provenance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-01 | Select OpenRouter": {
+      "main": [
+        [
+          {
+            "node": "AI-01 | OpenRouter Lead Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI-02 | Select Google Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-01 | OpenRouter Lead Qualification": {
+      "main": [
+        [
+          {
+            "node": "AI-01 | Parse OpenRouter Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-01 | Parse OpenRouter Qualification": {
+      "main": [
+        [
+          {
+            "node": "10 | Return Discovered Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-02 | Select Google Gemini": {
+      "main": [
+        [
+          {
+            "node": "AI-02 | Google Gemini Lead Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI-03 | Select NVIDIA NIM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-02 | Google Gemini Lead Qualification": {
+      "main": [
+        [
+          {
+            "node": "AI-02 | Parse Google Gemini Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-02 | Parse Google Gemini Qualification": {
+      "main": [
+        [
+          {
+            "node": "10 | Return Discovered Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-03 | Select NVIDIA NIM": {
+      "main": [
+        [
+          {
+            "node": "AI-03 | NVIDIA NIM Lead Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI-04 | Select Groq",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-03 | NVIDIA NIM Lead Qualification": {
+      "main": [
+        [
+          {
+            "node": "AI-03 | Parse NVIDIA NIM Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-03 | Parse NVIDIA NIM Qualification": {
+      "main": [
+        [
+          {
+            "node": "10 | Return Discovered Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-04 | Select Groq": {
+      "main": [
+        [
+          {
+            "node": "AI-04 | Groq Lead Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "10 | Return Discovered Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-04 | Groq Lead Qualification": {
+      "main": [
+        [
+          {
+            "node": "AI-04 | Parse Groq Qualification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-04 | Parse Groq Qualification": {
+      "main": [
+        [
+          {
+            "node": "10 | Return Discovered Leads",
             "type": "main",
             "index": 0
           }
