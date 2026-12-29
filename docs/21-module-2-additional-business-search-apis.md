@@ -3,7 +3,7 @@
 **Project:** AI GROWTH WEBSITE DEVELOPMENT OS  
 **Module:** Lead Generation Module 2  
 **Target market:** India-first; global-capable providers retained for later expansion  
-**Status:** Architecture addition only. No provider is represented as connected, credentialed, tested, or activated.
+**Status:** Six provider branches are now included in an importable n8n workflow export under `workflows/`. They are not credentialed, live-tested, or activated. Pagination and provider-specific quota controls remain follow-up implementation work.
 
 ## 1. Design rule
 
