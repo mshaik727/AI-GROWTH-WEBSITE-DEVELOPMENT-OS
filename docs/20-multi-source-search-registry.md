@@ -1,7 +1,7 @@
 # Multi-Source Search Registry
 **Project:** AI Growth Website Development OS  
 **Revision:** 2026-12-29  
-**Status:** Proposed integration design. No provider is claimed to be connected, tested, or activated.
+**Status:** Registry/design document. Six API branches plus twelve additional source branches are represented in the Module 2 workflow export. Optional branches are disabled by default; dataset adapters remain contracts until their ingestion services are implemented. No provider is claimed live-tested or production-operational.
 
 ## 1. Purpose
 Discover legitimate business prospects for website development, redesign, SEO, local SEO, e-commerce and digital marketing. Initial geographic pilot: Bengaluru, India; city, locality, category and keywords remain configurable.
@@ -122,6 +122,10 @@ If any answer is unknown, card-dependent, paid, or capable of unapproved charges
 - No outreach is sent by any discovery workflow.
 
 
-## 10. Additional business-search API adapters
+## 10. Current Module 2 workflow mapping
+
+The current workflow export contains the six API branches SRC-16/18/19/20/21/22 plus optional branches for SRC-01 Overpass, SRC-02 LangSearch, SRC-03 SearXNG, SRC-04 Wikidata, SRC-05 Foursquare OS Places, SRC-06 Overture, SRC-07 data.gov.in, SRC-08 OpenCity, SRC-09 Google Alerts RSS, SRC-11 Common Crawl, SRC-12 Internet Archive and SRC-15 CSV/XLSX. The new branches have individual enable gates and normalizers. Overpass, Wikidata, LangSearch, SearXNG, data.gov.in, Common Crawl and Internet Archive have HTTP adapters; Google Alerts has an RSS reader. Overture, Foursquare OS Places, OpenCity and CSV/XLSX currently have explicit adapter contracts only and require additional dataset/file ingestion components. Keep every new source disabled until configuration, licence, quota and zero-cost checks pass. The workflow has not been imported or live-executed in the user's n8n instance.
+
+## 11. Additional business-search API adapters
 
 The Module 2 API expansion is maintained in [docs/21-module-2-additional-business-search-apis.md](21-module-2-additional-business-search-apis.md). It adds Mappls Nearby and Text Search, Geoapify Places, Foursquare Places, Google Places API (New), TomTom Search/Places, HERE Search, and separately authorised directory-partner API adapters. Each receives its own n8n source branch and retains the existing default-deny and zero-cost activation gates. These are proposed adapters, not yet connected or validated as operational.
