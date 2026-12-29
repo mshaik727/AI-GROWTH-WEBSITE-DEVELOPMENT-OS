@@ -16,6 +16,10 @@ try {
     & npm run build
     if ($LASTEXITCODE -ne 0) { throw "API build failed with exit code $LASTEXITCODE." }
 
+    Write-Host "Running API safety and SQLite tests..."
+    & npm test
+    if ($LASTEXITCODE -ne 0) { throw "API tests failed with exit code $LASTEXITCODE." }
+
     $token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
     Set-Content -NoNewline -Path ".first-test-token" -Value $token
 
