@@ -15,6 +15,15 @@ The script creates a local Python virtual environment and installs DuckDB. On fi
 
 The service binds to `127.0.0.1:3002` only. Keep it local; do not expose it to the public internet.
 
+Run the offline adapter tests from this folder:
+
+```powershell
+.\.venv\Scripts\python.exe -m py_compile dataset_adapter.py test_dataset_adapter.py
+.\.venv\Scripts\python.exe -m unittest -v test_dataset_adapter.py
+```
+
+GitHub Actions also runs these syntax and fixture tests when adapter files change. The tests mock DuckDB and do not make live requests to either dataset.
+
 ## n8n environment
 
 Set these in the n8n process environment (not only in the Fastify API .env):
