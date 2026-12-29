@@ -66,7 +66,7 @@ ok(gates.length === 18, "All 18 source branches must have independent enable gat
 const merges = nodes.filter(node => node.type === "n8n-nodes-base.merge");
 ok(merges.length === 3 && merges.every(node => (node.parameters.numberInputs || 2) <= 10), "Three append merges, each within the 10-input limit.");
 const adapters = nodes.filter(node => node.name.includes("Dataset Adapter Contract"));
-ok(adapters.length === 3, "Three explicit DuckDB/Iceberg/file adapter contracts remain; OpenCity is connected to CKAN.");
+ok(adapters.length === 2, "Only the Overture DuckDB and Foursquare Iceberg adapters remain unconfigured; CSV/XLSX uses upload routes.");
 
 const fixtures = {
  "Mappls":[{results:[{placeName:"Fixture Mappls",eLoc:"m1",placeAddress:"MG Road",website:"https://mappls.example"}]}],
