@@ -80,7 +80,6 @@ FSQ_OS_TOKEN=
 DATA_GOV_IN_RESOURCE_ID=
 DATA_GOV_IN_API_KEY=
 GOOGLE_ALERTS_RSS_URL=
-COMMON_CRAWL_INDEX_URL=
 COMMON_CRAWL_URL_PATTERN=
 IA_URL_PATTERN=
 ```
@@ -162,7 +161,7 @@ node workflows/tests/module2-static-validation.js
 - **OpenCity Bengaluru:** calls the public CKAN `package_search` endpoint. Results are labelled `dataset_discovery_candidate`, not business leads; dataset licences must be reviewed before ingestion.
 - **Google Alerts RSS:** requires a user-created RSS feed URL; the gate refuses to call RSS Read when blank.
 - **CSV/XLSX:** requires a controlled binary upload/parser route; only user-supplied or licensed files should be imported.
-- **Common Crawl:** requires both a real index URL and a specific URL/domain pattern; this is web research, not a current business directory.
+- **Common Crawl:** automatically fetches the latest index catalogue; it still requires a specific URL/domain pattern to avoid an uncontrolled broad crawl. This is web research, not a current business directory.
 - **Internet Archive CDX:** requires a specific known website/domain pattern, normally discovered from another source; this is historical enrichment.
 
 The n8n HTTP Request node supports JSON/text/file response modes, pagination, and bounded retries. Binary files should be handled as binary and extracted with Extract From File rather than parsed as ordinary JSON. See the [HTTP Request node](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/), [pagination](https://docs.n8n.io/build/code-in-n8n/cookbook/http-request-node/pagination), and [Extract From File](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.extractfromfile/) documentation.
