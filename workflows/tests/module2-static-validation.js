@@ -94,10 +94,8 @@ for (const node of normalizers) {
   const input = fixtures[source] || [{results:[{name:"Fallback",id:"fixture"}]}];
   try {
     const output = runCode(node,input);
-    const isAdapter = ["Overture Maps Dataset","Foursquare OS Places Dataset"].includes(source);
     let valid = Array.isArray(output) && output.length > 0;
-    if (isAdapter) valid = valid && output[0].json.adapterStatus === "not_configured";
-    else if (source === "OpenCity Bengaluru Datasets") valid = valid && output[0].json.recordType === "dataset_discovery_candidate" && !!output[0].json.sourceUrl;
+    if (source === "OpenCity Bengaluru Datasets") valid = valid && output[0].json.recordType === "dataset_discovery_candidate" && !!output[0].json.sourceUrl;
     else if (["Google Alerts RSS","Common Crawl Index","Internet Archive CDX","LangSearch Web Search","SearXNG Metasearch"].includes(source)) valid = valid && output[0].json.recordType === "web_discovery_candidate" && !!output[0].json.sourceUrl;
     else valid = valid && !!output[0].json.businessName;
     if (source === "Google") valid = valid && output[0].json.businessName === "Fixture Google";
