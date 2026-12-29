@@ -140,6 +140,8 @@ HTTP node expressions currently read keys/flags through `$env`. Some n8n install
 
 ## Verification performed
 
+Validation now includes GitHub Actions on the repair branch: the 79-node workflow fixture suite passed, and the API pipeline passed `npm ci`, TypeScript type-check, production build, default-deny API safety tests, and the authenticated SQLite integration test on Node.js 22.13. The SQLite integration test uses a temporary database and verifies authentication, deduplication, source-ID-only retention, no-website lead retention, and email enrichment. This is repository CI evidence; it does not replace import/execution in your own n8n instance or a live provider smoke test.
+
 The repository fixture harness checks:
 - 79 nodes, unique IDs, inactive workflow, three reachable triggers (manual discovery plus CSV/XLSX uploads), valid connections, and independent AI/persistence fan-out.
 - 17 manual-discovery source gates, two token-protected upload gates, and all 18 source normalizers.
