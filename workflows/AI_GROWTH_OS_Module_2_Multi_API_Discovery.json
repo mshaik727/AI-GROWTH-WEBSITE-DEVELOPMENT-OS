@@ -944,17 +944,45 @@
     },
     {
       "id": "node_src_06_overture_maps_dataset_dataset_adapter_contract",
-      "name": "SRC-06 | Overture Maps Dataset | Dataset Adapter Contract",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "name": "SRC-06 | Overture Maps Dataset | DuckDB Adapter Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         790,
         1780
       ],
       "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "return [{json:{discoverySource:\"Overture Maps Dataset\",records:[],adapterStatus:\"not_configured\",adapterNote:\"Requires a local DuckDB/Parquet query adapter. Overture publishes large dated Places releases; n8n does not natively query the full Parquet release.\",requiredEnvironment:\"OVERTURE_ADAPTER_URL\",retrievedAt:new Date().toISOString()}}];"
-      }
+        "method": "POST",
+        "url": "={{$env.OVERTURE_ADAPTER_URL}}",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {city:$json.city,state:$json.state,country:$json.country,latitude:$json.latitude,longitude:$json.longitude,radius_meters:$json.radius_meters,limit:$json.limit,category:$json.category,search_term:$json.search_term} }}"
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
     },
     {
       "id": "node_src_06_overture_maps_dataset_normalize_results",
@@ -1020,17 +1048,49 @@
     },
     {
       "id": "node_src_05_foursquare_os_places_dataset_dataset_adapter_contract",
-      "name": "SRC-05 | Foursquare OS Places Dataset | Dataset Adapter Contract",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "name": "SRC-05 | Foursquare OS Places Dataset | Iceberg Adapter Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         790,
         1945
       ],
       "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "return [{json:{discoverySource:\"Foursquare OS Places Dataset\",records:[],adapterStatus:\"not_configured\",adapterNote:\"Requires authenticated Iceberg-compatible query adapter using the Foursquare Places Portal token; not the same as the Places Search API.\",requiredEnvironment:\"FSQ_OS_ADAPTER_URL\",retrievedAt:new Date().toISOString()}}];"
-      }
+        "method": "POST",
+        "url": "={{$env.FSQ_OS_ADAPTER_URL}}",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $env.FSQ_OS_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {city:$json.city,state:$json.state,country:$json.country,latitude:$json.latitude,longitude:$json.longitude,radius_meters:$json.radius_meters,limit:$json.limit,category:$json.category,search_term:$json.search_term} }}"
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
     },
     {
       "id": "node_src_05_foursquare_os_places_dataset_normalize_results",
@@ -1170,6 +1230,14 @@
                 "type": "string",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "OPENCITY_base_url_configured",
+              "leftValue": "={{$env.OPENCITY_BASE_URL}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
             }
           ],
           "combinator": "and"
@@ -1187,7 +1255,7 @@
       ],
       "parameters": {
         "method": "GET",
-        "url": "https://data.opencity.in/api/3/action/package_search",
+        "url": "={{$env.OPENCITY_BASE_URL.replace(/\\/$/, '') + '/api/3/action/package_search'}}",
         "options": {
           "timeout": 30000,
           "response": {
@@ -2819,7 +2887,7 @@
       "main": [
         [
           {
-            "node": "SRC-06 | Overture Maps Dataset | Dataset Adapter Contract",
+            "node": "SRC-06 | Overture Maps Dataset | DuckDB Adapter Request",
             "type": "main",
             "index": 0
           }
@@ -2833,7 +2901,7 @@
         ]
       ]
     },
-    "SRC-06 | Overture Maps Dataset | Dataset Adapter Contract": {
+    "SRC-06 | Overture Maps Dataset | DuckDB Adapter Request": {
       "main": [
         [
           {
@@ -2859,7 +2927,7 @@
       "main": [
         [
           {
-            "node": "SRC-05 | Foursquare OS Places Dataset | Dataset Adapter Contract",
+            "node": "SRC-05 | Foursquare OS Places Dataset | Iceberg Adapter Request",
             "type": "main",
             "index": 0
           }
@@ -2873,7 +2941,7 @@
         ]
       ]
     },
-    "SRC-05 | Foursquare OS Places Dataset | Dataset Adapter Contract": {
+    "SRC-05 | Foursquare OS Places Dataset | Iceberg Adapter Request": {
       "main": [
         [
           {
