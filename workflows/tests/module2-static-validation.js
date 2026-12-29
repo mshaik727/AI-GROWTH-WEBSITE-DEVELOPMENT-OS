@@ -65,8 +65,8 @@ const gates = nodes.filter(node => node.type === "n8n-nodes-base.if" && node.nam
 ok(gates.length === 18, "All 18 source branches must have independent enable gates.");
 const merges = nodes.filter(node => node.type === "n8n-nodes-base.merge");
 ok(merges.length === 3 && merges.every(node => (node.parameters.numberInputs || 2) <= 10), "Three append merges, each within the 10-input limit.");
-const adapters = nodes.filter(node => node.name.includes("Dataset Adapter Contract"));
-ok(adapters.length === 2, "Only the Overture DuckDB and Foursquare Iceberg adapters remain unconfigured; CSV/XLSX uses upload routes.");
+const adapters = nodes.filter(node => node.name.includes("Overture Maps Dataset | DuckDB Adapter Request") || node.name.includes("Foursquare OS Places Dataset | Iceberg Adapter Request"));
+ok(adapters.length === 2 && adapters.every(node => node.type === "n8n-nodes-base.httpRequest" && node.parameters.method === "POST"), "Overture and Foursquare OS must call their configured local dataset query adapters.");
 
 const fixtures = {
  "Mappls":[{results:[{placeName:"Fixture Mappls",eLoc:"m1",placeAddress:"MG Road",website:"https://mappls.example"}]}],
@@ -79,8 +79,8 @@ const fixtures = {
  "Wikidata SPARQL":[{results:{bindings:[{item:{value:"http://www.wikidata.org/entity/Q1"},itemLabel:{value:"Fixture Wiki"},website:{value:"https://wiki.example"}}]}}],
  "LangSearch Web Search":[{data:{webPages:{value:[{name:"Fixture Web",url:"https://web.example"}]}}}],
  "SearXNG Metasearch":[{results:[{title:"Fixture SearX",url:"https://searx.example"}]}],
- "Overture Maps Dataset":[{adapterStatus:"not_configured"}],
- "Foursquare OS Places Dataset":[{adapterStatus:"not_configured"}],
+ "Overture Maps Dataset":[{results:[{id:"ov-1",name:"Fixture Overture Cafe",category:"cafe",address:"MG Road",latitude:12.97,longitude:77.59,website:"https://overture.example"}]}],
+ "Foursquare OS Places Dataset":[{results:[{fsq_place_id:"fsq-os-1",name:"Fixture FSQ OS Cafe",address:"MG Road",latitude:12.97,longitude:77.59,website:"https://fsqos.example"}]}],
  "data.gov.in":[{records:[{name:"Fixture DataGov",id:"d1"}]}],
  "OpenCity Bengaluru Datasets":[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",url:"",resources:[]}]}}],
  "Google Alerts RSS":[{title:"Fixture Alert",link:"https://alert.example",guid:"rss1"}],
@@ -137,7 +137,7 @@ for (const node of parsers) {
 ok(aiFailures.length === 0, "All four AI parsers must pass response fixtures: " + aiFailures.join(", "));
 
 const openCity = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | CKAN Package Search");
-ok(openCity && openCity.type === "n8n-nodes-base.httpRequest" && openCity.parameters.url === "https://data.opencity.in/api/3/action/package_search", "OpenCity must use public CKAN package-search API.");
+ok(openCity && openCity.type === "n8n-nodes-base.httpRequest" && String(openCity.parameters.url).includes("OPENCITY_BASE_URL") && String(openCity.parameters.url).includes("/api/3/action/package_search"), "OpenCity must use public CKAN package-search API.");
 const openCityNorm = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results");
 const openCityOut = runCode(openCityNorm,[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",resources:[]}]}}],{"02 | Configure India Search":{first:() => ({json:config})}});
 ok(openCityOut[0].json.recordType === "dataset_discovery_candidate" && openCityOut[0].json.sourceUrl === "https://data.opencity.in/dataset/fixture-dataset", "OpenCity must be labelled as dataset candidate, not business.");
