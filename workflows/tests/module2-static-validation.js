@@ -15,7 +15,7 @@ const ids = new Set(nodes.map((node) => node.id));
 
 assert.equal(ids.size, nodes.length, "Node IDs must be unique");
 assert.equal(workflow.active, false, "Workflow must remain inactive until operator approval");
-assert.equal(nodes.length, 55, "Expected the reviewed 55-node discovery graph");
+assert.equal(nodes.length, 67, "Expected the reviewed 67-node discovery + AI graph");
 
 const sourceNormalizers = nodes.filter((node) =>
   node.type === "n8n-nodes-base.code" &&
@@ -78,6 +78,13 @@ for (const normalizer of sourceNormalizers) {
   assert.ok(connected, `Source normalizer is not connected: ${normalizer.name}`);
 }
 
+const aiGates = nodes.filter((node) => node.type === "n8n-nodes-base.if" && node.name.startsWith("AI-"));
+assert.equal(aiGates.length, 4, "All four AI provider selection gates must remain");
+const aiHttp = nodes.filter((node) => node.type === "n8n-nodes-base.httpRequest" && node.name.startsWith("AI-"));
+assert.equal(aiHttp.length, 4, "All four AI provider HTTP nodes must remain");
+const aiParsers = nodes.filter((node) => node.type === "n8n-nodes-base.code" && node.name.startsWith("AI-"));
+assert.equal(aiParsers.length, 4, "All four AI provider parsers must remain");
+
 const adapterContracts = nodes.filter((node) =>
   node.type === "n8n-nodes-base.code" &&
   /Dataset Adapter Contract/.test(node.name)
@@ -91,6 +98,9 @@ console.log(JSON.stringify({
   nodes: nodes.length,
   sourceNormalizers: sourceNormalizers.length,
   optionalSourceGates: gates.length,
+  aiProviderGates: aiGates.length,
+  aiProviderHttpNodes: aiHttp.length,
+  aiProviderParsers: aiParsers.length,
   mergeInputs: merges.map((merge) => merge.parameters.numberInputs || 2),
   adapterContracts: adapterContracts.length,
   active: workflow.active
