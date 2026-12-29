@@ -62,3 +62,6 @@ Limits: radius is capped at 50 km and result count at 100 per request. The adapt
 ## Honest test status
 
 The adapter source is provided, but its live DuckDB extension install, Overture S3 query, and Foursquare Iceberg query still need to be run on the user's machine with the required network access and (for Foursquare) a valid Places Portal token. A successful `/health` response proves only that the local service is running, not that either remote dataset query succeeded.
+
+
+Offline adapter fixture tests are also run by the `Dataset adapter tests` GitHub Actions workflow on this repair branch. A passing CI run validates the mocked adapter contract only; it does not prove that Overture's public release or a Foursquare Places Portal token is available from the local network.
