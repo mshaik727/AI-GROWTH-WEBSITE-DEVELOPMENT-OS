@@ -3,7 +3,7 @@
 **Workflow:** `AI_GROWTH_OS_Module_2_Multi_API_Discovery.json`  
 **Project:** AI GROWTH WEBSITE DEVELOPMENT OS  
 **Branch:** `feat/module-2-business-search-api-sources`  
-**Status:** 18 source branches are represented and connected to the search configuration. The workflow remains inactive. Optional branches are disabled by default; four dataset/file sources still require dedicated ingestion adapters. Current export: **67 nodes** (55 discovery/orchestration nodes plus 12 AI-provider nodes).
+**Status:** 18 source branches are represented and connected to the search configuration. The workflow remains inactive. Optional branches are disabled by default; four dataset/file sources still require dedicated ingestion adapters. Current export: **64 nodes** (55 discovery/orchestration nodes plus 9 AI-provider nodes).
 
 ## Source branches in this export
 
@@ -67,7 +67,7 @@ Do not commit real keys or the actual `api/.env`. Fastify's dotenv file is not a
 
 ## AI qualification providers
 
-The workflow now includes four provider-specific AI paths. Set exactly one provider in the n8n runtime using `AI_PROVIDER`:
+The workflow uses one n8n Switch node to route each lead to exactly one of four provider-specific AI paths. Set `AI_PROVIDER` in the n8n runtime. The Switch has four named provider outputs and an explicit fallback output; if the value is unset or invalid, the lead bypasses AI and continues to the final output.
 
 - `openrouter` — OpenRouter free-model router (`openrouter/free`), key: `OPENROUTER_API_KEY`.
 - `gemini` — Gemini API (default model `gemini-3.5-flash-lite`, override with `GEMINI_MODEL`), key: `GEMINI_API_KEY`.
@@ -99,19 +99,19 @@ The Set node defaults to Bengaluru, Karnataka, India (12.9716, 77.5946), 5 km ra
 - LangSearch is a web-search source, not a structured business directory; verify its current free allowance and payment requirements before enabling.
 - SearXNG is self-hosted software; local hosting and upstream search-engine terms still matter.
 - data.gov.in resources vary. A resource ID must be selected and its dataset's licence/relevance verified.
-- No SQLite writes or automatic activation are performed by this workflow. AI qualification is performed only when one provider is explicitly selected; scoring is evidence-limited and outreach remains draft-only. AI qualification must be added as a downstream module; do not remove or weaken that stage to reduce discovery node count.
+- No SQLite writes or automatic activation are performed by this workflow. AI qualification is performed only when one provider is explicitly selected; scoring is evidence-limited and outreach remains draft-only.
 
 ## Validation performed in repository update
 
 - JSON parsed successfully.
-- 67 nodes present: 55 discovery/orchestration nodes plus 12 AI provider nodes. Twelve redundant disabled-result placeholder nodes were removed.
+- 64 nodes present: 55 discovery/orchestration nodes plus 9 AI provider nodes. The four AI provider IF gates were consolidated into one Switch node, saving three nodes while retaining four separate provider requests and parsers. Twelve redundant disabled-result placeholder nodes and their stale connection records were removed.
 - All 18 discovery source outputs remain connected.
 - All 12 additional source enable gates are connected to the shared search configuration.
 - Append Merge inputs are 9 + 9 + 2 (no Merge node exceeds 10 inputs).
 - Disabled source gates are represented explicitly by their source normalizers.
-- Four AI provider gates, four HTTP Request nodes and four response parsers are present; only the selected provider path executes.
+- One AI provider Switch with four named routes and one explicit fallback, four HTTP Request nodes and four response parsers are present; only the selected provider path executes.
 - Google Alerts RSS item parsing and Internet Archive CDX row parsing have source-specific handling.
 - Deduplication retains incomplete leads and source provenance while avoiding name-only/domain-only merges.
-- All connection targets resolve; all nodes are reachable from the manual trigger.
+- All connection source keys and targets resolve; no deleted-node connection records remain; all nodes are reachable from the manual trigger.
 - All Code-node JavaScript scripts pass syntax compilation.
-- No live API or AI requests, n8n import/execution test, SQLite persistence or end-to-end test has been performed.
+- The repository static validation script has been strengthened for Switch routing and stale connection keys. No live API or AI requests, n8n import/execution test, SQLite persistence or end-to-end test has been performed.
