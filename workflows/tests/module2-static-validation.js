@@ -79,8 +79,8 @@ const fixtures = {
  "Wikidata SPARQL":[{results:{bindings:[{item:{value:"http://www.wikidata.org/entity/Q1"},itemLabel:{value:"Fixture Wiki"},website:{value:"https://wiki.example"}}]}}],
  "LangSearch Web Search":[{data:{webPages:{value:[{name:"Fixture Web",url:"https://web.example"}]}}}],
  "SearXNG Metasearch":[{results:[{title:"Fixture SearX",url:"https://searx.example"}]}],
- "Overture Maps Dataset":[{results:[{id:"ov-1",name:"Fixture Overture Cafe",category:"cafe",address:"MG Road",latitude:12.97,longitude:77.59,website:"https://overture.example"}]}],
- "Foursquare OS Places Dataset":[{results:[{fsq_place_id:"fsq-os-1",name:"Fixture FSQ OS Cafe",address:"MG Road",latitude:12.97,longitude:77.59,website:"https://fsqos.example"}]}],
+ "Overture Maps Dataset":[{results:[{id:"ov-1",name:"Fixture Overture Cafe",category:"cafe",address:"MG Road",latitude:12.97,longitude:77.59,website:"https://overture.example",email:"overture@example.test"}]}],
+ "Foursquare OS Places Dataset":[{results:[{fsq_place_id:"fsq-os-1",name:"Fixture FSQ OS Cafe",address:"MG Road",latitude:12.97,longitude:77.59,website:"https://fsqos.example",email:"fsqos@example.test"}]}],
  "data.gov.in":[{records:[{name:"Fixture DataGov",id:"d1"}]}],
  "OpenCity Bengaluru Datasets":[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",url:"",resources:[]}]}}],
  "Google Alerts RSS":[{title:"Fixture Alert",link:"https://alert.example",guid:"rss1"}],
@@ -112,12 +112,13 @@ ok(disabled[0].json.adapterStatus === "disabled", "A false source gate must prod
 const dedupe = nodes.find(node => node.id === "dedupe");
 const leads = runCode(dedupe,[
  {businessName:"Cafe One",address:"MG Road",city:"Bengaluru",discoverySource:"A",sourceRecordId:"1"},
- {businessName:"Cafe One",address:"MG Road",city:"Bengaluru",discoverySource:"B",sourceRecordId:"2"},
+ {businessName:"Cafe One",address:"MG Road",city:"Bengaluru",email:"cafe@example.test",discoverySource:"B",sourceRecordId:"2"},
  {discoverySource:"C",sourceRecordId:"only-id"},
  {businessName:"No Website Cafe",address:"Indiranagar",city:"Bengaluru",discoverySource:"D",sourceRecordId:"4"}
 ],{"02 | Configure India Search":{first:() => ({json:config})}});
 ok(leads.length === 3, "Deduplication should combine one duplicate pair but retain ID-only and no-website leads.");
 ok(leads.find(item => item.json.businessName === "Cafe One").json.sourceCount === 2, "Duplicate provenance must be preserved.");
+ok(leads.find(item => item.json.businessName === "Cafe One").json.email === "cafe@example.test", "Deduplication must merge a public email found on a later source observation.");
 ok(leads.some(item => item.json.sourceRecordId === "only-id"), "Source-ID-only records must survive.");
 ok(leads.some(item => item.json.businessName === "No Website Cafe" && !item.json.website), "Businesses without websites must survive.");
 
@@ -139,6 +140,14 @@ ok(openCity && openCity.type === "n8n-nodes-base.httpRequest" && String(openCity
 const openCityNorm = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results");
 const openCityOut = runCode(openCityNorm,[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",resources:[]}]}}],{"02 | Configure India Search":{first:() => ({json:config})}});
 ok(openCityOut[0].json.recordType === "dataset_discovery_candidate" && openCityOut[0].json.sourceUrl === "https://data.opencity.in/dataset/fixture-dataset", "OpenCity must be labelled as dataset candidate, not business.");
+
+const overtureNorm = nodes.find(node => node.name === "SRC-06 | Overture Maps Dataset | Normalize Results");
+const overtureEmail = runCode(overtureNorm,[{results:[{id:"ov-email",name:"Overture Email Cafe",email:"overture@example.test"}]}]);
+ok(overtureEmail[0].json.email === "overture@example.test", "Overture public email must survive normalization.");
+const fsqOsNorm = nodes.find(node => node.name === "SRC-05 | Foursquare OS Places Dataset | Normalize Results");
+const fsqEmail = runCode(fsqOsNorm,[{results:[{fsq_place_id:"fsq-email",name:"FSQ Email Cafe",email:"fsq@example.test"}]}]);
+ok(fsqEmail[0].json.email === "fsq@example.test", "Foursquare OS public email must survive normalization.");
+
 const csvNorm = nodes.find(node => node.id === "node_src_15_csv_xlsx_licensed_imports_normalize_results");
 const csvOut = runCode(csvNorm,[{row:{businessName:"Fixture Imported Cafe",address:"MG Road",phone:"+911234567890",website:"https://imported.example",id:"csv-1"}}]);
 ok(csvOut[0].json.businessName === "Fixture Imported Cafe" && csvOut[0].json.website === "https://imported.example", "CSV/XLSX imported rows must normalize into business records.");
