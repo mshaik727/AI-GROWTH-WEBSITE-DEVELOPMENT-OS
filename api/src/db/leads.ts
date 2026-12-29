@@ -1,4 +1,5 @@
-import Database from "better-sqlite3";
+const { DatabaseSync } = require("node:sqlite") as { DatabaseSync: new (path: string) => any };
+type SqliteDatabase = any;
 import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -14,12 +15,12 @@ export type LeadRecord = {
   retrievedAt?: string | null; [key: string]: unknown;
 };
 
-let database: Database.Database | undefined;
-export function getDatabase(path: string): Database.Database {
+let database: SqliteDatabase | undefined;
+export function getDatabase(path: string): SqliteDatabase {
   if (!database) {
     const absolute = resolve(path);
     mkdirSync(dirname(absolute), { recursive: true });
-    database = new Database(absolute);
+    database = new DatabaseSync(absolute);
     database.pragma("journal_mode = WAL");
     database.pragma("foreign_keys = ON");
     database.exec(`
@@ -60,7 +61,7 @@ function keyFor(lead: LeadRecord): string {
   return createHash("sha256").update(identity).digest("hex");
 }
 
-export function saveLeads(db: Database.Database, leads: LeadRecord[]) {
+export function saveLeads(db: SqliteDatabase, leads: LeadRecord[]) {
   const insert = db.prepare(`
     INSERT INTO leads (dedupe_key,business_name,website,email,phone,city,country,discovery_source,lead_status,record_json)
     VALUES (@key,@businessName,@website,@email,@phone,@city,@country,@discoverySource,@leadStatus,@recordJson)
@@ -90,7 +91,7 @@ export function saveLeads(db: Database.Database, leads: LeadRecord[]) {
   return { saved: run(leads), received: leads.length };
 }
 
-export function listLeads(db: Database.Database, limit: number, offset: number) {
+export function listLeads(db: SqliteDatabase, limit: number, offset: number) {
   return db.prepare("SELECT id,business_name AS businessName,website,email,phone,city,country,discovery_source AS discoverySource,lead_status AS leadStatus,record_json AS recordJson,first_seen_at AS firstSeenAt,last_seen_at AS lastSeenAt FROM leads ORDER BY id DESC LIMIT ? OFFSET ?")
     .all(limit, offset).map((row: any) => ({ ...row, record: JSON.parse(row.recordJson), recordJson: undefined }));
 }
