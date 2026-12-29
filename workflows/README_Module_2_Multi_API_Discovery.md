@@ -2,7 +2,7 @@
 
 **Workflow:** `AI_GROWTH_OS_Module_2_Multi_API_Discovery.json`  
 **Branch:** `fix/module-2-runtime-reliability`  
-**Current node count:** 70  
+**Current node count:** 78  
 **Workflow state:** Inactive (manual import and controlled test only)
 
 ## Purpose
@@ -29,10 +29,10 @@ Discover business prospects around the configured Indian city/coordinates, norma
 | Places/search APIs | Mappls, Geoapify, Foursquare, Google Places, TomTom, HERE | HTTP request + independent enable gate + source normalizer |
 | Open/public search | OpenStreetMap Overpass, Wikidata SPARQL, LangSearch, SearXNG, data.gov.in | HTTP request + independent enable gate + source normalizer |
 | Monitoring/research | Google Alerts RSS, Common Crawl, Internet Archive CDX | RSS/HTTP request + independent enable gate + source normalizer |
-| Dataset/file adapters | Overture Maps, Foursquare OS Places, CSV/XLSX | DuckDB/Iceberg and file-upload adapters still require local setup; fail-closed until configured |
+| Dataset adapters | Overture Maps, Foursquare OS Places | Local DuckDB/GeoParquet and Iceberg adapters still require setup; fail-closed until configured |\n| Licensed file import | CSV, XLSX | Two token-protected raw-body webhook routes + native Extract From File nodes; ready for controlled upload tests |
 | Civic dataset discovery | OpenCity Bengaluru | Public CKAN package-search API + source normalizer; returns dataset candidates, not business leads |
 
-**Important:** OpenCity is now connected to its public CKAN metadata API and returns dataset discovery candidates; it does not claim those datasets are business leads. Overture and Foursquare OS Places still require a local DuckDB/Iceberg adapter, and CSV/XLSX still requires a controlled binary upload/parser route.
+**Important:** OpenCity is now connected to its public CKAN metadata API and returns dataset discovery candidates; it does not claim those datasets are business leads. Overture and Foursquare OS Places still require local DuckDB/Iceberg query adapters. CSV/XLSX now has separate token-protected raw-body webhook routes and native CSV/XLSX extraction nodes; set the import token in the n8n process environment before testing.
 
 ## Configuration
 
@@ -113,7 +113,7 @@ HTTP node expressions currently read keys/flags through `$env`. Some n8n install
 ## Verification performed
 
 The repository fixture harness checks:
-- 70 nodes, unique IDs, inactive workflow, valid/reachable connections.
+- 78 nodes, unique IDs, inactive workflow, three reachable triggers (manual discovery plus CSV/XLSX uploads), valid connections.
 - 18 independent source gates and 18 normalizers.
 - All Code node scripts compile; all 18 normalizers use `$input.all()`.
 - Source-specific fixtures for all 18 normalizers, including disabled gates and adapter status.
@@ -132,7 +132,7 @@ node workflows/tests/module2-static-validation.js
 
 - This workflow has **not** been imported into or executed by your running n8n instance. The fixture harness is not a substitute for n8n's own execution engine.
 - No live API requests or provider credentials have been tested. API access, pricing, free quotas, terms and response variations must be checked individually.
-- Four dataset/file adapters remain not configured as listed above.
+- Two local dataset query adapters (Overture DuckDB and Foursquare Iceberg) remain not configured.
 - The workflow does not write to SQLite. The current Fastify API exposes health/provider-status routes only; it does not yet expose a business-lead persistence endpoint.
 - It does not crawl business websites, run Lighthouse/PageSpeed, inspect mobile layouts, audit SEO or verify live contact details.
 - AI scores are evidence-limited qualification suggestions, not website audits. Outreach drafts remain human-review-only.
@@ -160,7 +160,7 @@ node workflows/tests/module2-static-validation.js
 - **Foursquare OS Places:** requires a Places Portal access token and Iceberg-compatible adapter endpoint; this is distinct from the regular Places Search API key.
 - **OpenCity Bengaluru:** calls the public CKAN `package_search` endpoint. Results are labelled `dataset_discovery_candidate`, not business leads; dataset licences must be reviewed before ingestion.
 - **Google Alerts RSS:** requires a user-created RSS feed URL; the gate refuses to call RSS Read when blank.
-- **CSV/XLSX:** requires a controlled binary upload/parser route; only user-supplied or licensed files should be imported.
+- **CSV/XLSX:** uses token-protected raw-body webhooks and native Extract From File nodes; only user-supplied or licensed files should be imported.
 - **Common Crawl:** automatically fetches the latest index catalogue; it still requires a specific URL/domain pattern to avoid an uncontrolled broad crawl. This is web research, not a current business directory.
 - **Internet Archive CDX:** requires a specific known website/domain pattern, normally discovered from another source; this is historical enrichment.
 
