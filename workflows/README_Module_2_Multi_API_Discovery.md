@@ -29,7 +29,8 @@ Discover business prospects around the configured Indian city/coordinates, norma
 | Places/search APIs | Mappls, Geoapify, Foursquare, Google Places, TomTom, HERE | HTTP request + independent enable gate + source normalizer |
 | Open/public search | OpenStreetMap Overpass, Wikidata SPARQL, LangSearch, SearXNG, data.gov.in | HTTP request + independent enable gate + source normalizer |
 | Monitoring/research | Google Alerts RSS, Common Crawl, Internet Archive CDX | RSS/HTTP request + independent enable gate + source normalizer |
-| Dataset adapters | Overture Maps, Foursquare OS Places | Local DuckDB/GeoParquet and Iceberg adapters still require setup; fail-closed until configured |\n| Licensed file import | CSV, XLSX | Two token-protected raw-body webhook routes + native Extract From File nodes; ready for controlled upload tests |
+| Dataset adapters | Overture Maps, Foursquare OS Places | Local DuckDB/GeoParquet and Iceberg adapters still require setup; fail-closed until configured |
+| Licensed file import | CSV, XLSX | Two token-protected raw-body webhook routes + native Extract From File nodes; ready for controlled upload tests |
 | Civic dataset discovery | OpenCity Bengaluru | Public CKAN package-search API + source normalizer; returns dataset candidates, not business leads |
 
 **Important:** OpenCity is now connected to its public CKAN metadata API and returns dataset discovery candidates; it does not claim those datasets are business leads. Overture and Foursquare OS Places still require local DuckDB/Iceberg query adapters. CSV/XLSX now has separate token-protected raw-body webhook routes and native CSV/XLSX extraction nodes; set the import token in the n8n process environment before testing.
