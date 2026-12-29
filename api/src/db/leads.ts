@@ -41,7 +41,10 @@ export function getDatabase(path: string): SqliteDatabase {
 
 function keyFor(lead: LeadRecord): string {
   const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
-  const website = norm(lead.website);\n  const withoutScheme = website.startsWith("https://") ? website.slice(8) : website.startsWith("http://") ? website.slice(7) : website;\n  const host = withoutScheme.startsWith("www.") ? withoutScheme.slice(4) : withoutScheme;\n  const domain = host.split(/[/?#]/)[0];
+  const website = norm(lead.website);
+  const withoutScheme = website.startsWith("https://") ? website.slice(8) : website.startsWith("http://") ? website.slice(7) : website;
+  const host = withoutScheme.startsWith("www.") ? withoutScheme.slice(4) : withoutScheme;
+  const domain = host.split(/[/?#]/)[0];
   const name = norm(lead.businessName);
   const place = [lead.address, lead.city, lead.state, lead.country].map(norm).filter(Boolean).join("|");
   const phone = norm(lead.phone).split("").filter(character => character >= "0" && character <= "9").join("");
