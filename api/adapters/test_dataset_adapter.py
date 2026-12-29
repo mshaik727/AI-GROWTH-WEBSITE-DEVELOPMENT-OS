@@ -82,6 +82,7 @@ class DatasetAdapterTests(unittest.TestCase):
             result = dataset_adapter.query_fsq_os(self.payload, "portal-token")
         sql_calls = [call[0] for call in connection.calls]
         self.assertTrue(any("catalog.h3-hub.foursquare.com/iceberg" in sql for sql in sql_calls))
+        self.assertTrue(any("X-Iceberg-Access-Delegation" in sql for sql in sql_calls))
         self.assertTrue(any("places.datasets.places_os" in sql for sql in sql_calls))
         self.assertTrue(any("TOKEN 'portal-token'" in sql for sql in sql_calls))
         self.assertEqual(result[0]["fsq_place_id"], "fsq-1")
