@@ -3,7 +3,7 @@
 **Project:** AI GROWTH WEBSITE DEVELOPMENT OS  
 **Module:** Lead Generation Module 2  
 **Target market:** India-first; global-capable providers retained for later expansion  
-**Status:** Six provider branches are now included in an importable n8n workflow export under `workflows/`. They are not credentialed, live-tested, or activated. Pagination and provider-specific quota controls remain follow-up implementation work.
+**Status:** The workflow export now contains 18 source branches: the six existing API providers plus twelve additional source branches. New optional branches have enable gates and are OFF by default. HTTP/RSS adapters are implemented for selected services; Overture, Foursquare OS Places, OpenCity and CSV/XLSX remain adapter contracts pending dataset/file ingestion components. No new source is credentialed, live-tested, or production-activated. Pagination, quota controls and end-to-end testing remain incomplete.
 
 ## 1. Design rule
 
@@ -134,3 +134,33 @@ AI nodes are downstream enrichment/qualification helpers only. Bulk source disco
 - [ ] Live request is tested only after explicit approval.
 
 **Current status:** design registry only. No source is live or operational until its adapter is implemented and the above checks pass.
+
+
+## 8. Additional sources added to the workflow export
+
+The Module 2 workflow JSON now represents the following additional sources as separate gated branches:
+
+| Source ID | Source | Workflow implementation | Current limitation |
+|---|---|---|---|
+| SRC-01 | OpenStreetMap Overpass | HTTP POST Overpass QL query and normalizer | Shared endpoint fair-use; narrow queries and low concurrency only |
+| SRC-04 | Wikidata SPARQL | SPARQL HTTP query and normalizer | Sparse coverage; query needs optimization and testing |
+| SRC-02 | LangSearch | Web Search API HTTP request and normalizer | Requires key; verify free allowance/payment terms |
+| SRC-03 | SearXNG | HTTP request to configured self-hosted instance | Requires local instance and JSON format enabled |
+| SRC-06 | Overture Maps | Dataset adapter contract branch | Requires DuckDB/Parquet query adapter; not a native n8n API |
+| SRC-05 | Foursquare OS Places | Dataset adapter contract branch | Requires Places Portal token and Iceberg-compatible query adapter |
+| SRC-07 | data.gov.in | Resource API HTTP request | Requires resource ID/API key and dataset-level relevance/licence review |
+| SRC-08 | OpenCity Bengaluru | Dataset adapter contract branch | Requires selected dataset and parser |
+| SRC-09 | Google Alerts RSS | RSS Feed Read branch | Requires user-created RSS alert URL |
+| SRC-15 | CSV/XLSX imports | File-import adapter contract branch | Requires controlled binary upload/file parser |
+| SRC-11 | Common Crawl | CDX index HTTP request | Requires crawl index URL and narrow URL pattern; enrichment only |
+| SRC-12 | Internet Archive | CDX HTTP request | Requires URL pattern; historical data only |
+
+All twelve branches are individually gated by environment flags and feed a shared 18-input append Merge after normalization. Their flags must remain false until their access, cost, legal and operational requirements are confirmed. The dataset adapter contract nodes intentionally return `not_configured`; they do not claim that a DuckDB/Iceberg/file ingestion service exists.
+
+## 9. Verification status of expanded workflow
+
+- Workflow JSON structure parsed and connection targets checked.
+- Code-node JavaScript syntax checked after correction.
+- No live API calls were made during repository updates.
+- No n8n import, execution, pagination, quota, or provider fixture tests have been completed.
+- Workflow remains inactive. Do not describe all 18 sources as operational yet.
