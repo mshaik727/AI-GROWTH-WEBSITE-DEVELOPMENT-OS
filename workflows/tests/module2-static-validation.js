@@ -167,6 +167,8 @@ ok(commonCrawl.parameters.options.response.response.responseFormat === "text", "
 const ccCatalog = nodes.find(node => node.id === "node_src_11_common_crawl_catalog_request");
 const ccSelect = nodes.find(node => node.id === "node_src_11_common_crawl_select_latest_index");
 ok(ccCatalog && ccCatalog.parameters.url === "https://index.commoncrawl.org/collinfo.json" && ccSelect && ccSelect.parameters.jsCode.includes("cdx-api"), "Common Crawl must resolve the latest index automatically before querying.");
+const ccLatest = runCode(ccSelect,[{id:"CC-MAIN-2026-10","cdx-api":"https://index.commoncrawl.org/CC-MAIN-2026-10-index"},{id:"CC-MAIN-2026-51","cdx-api":"https://index.commoncrawl.org/CC-MAIN-2026-51-index"}]);
+ok(ccLatest[0].json.indexId === "CC-MAIN-2026-51", "Common Crawl resolver must select the newest available index.");
 const configNode = nodes.find(node => node.name === "02 | Configure India Search");
 ok(configNode.parameters.assignments.assignments.find(item => item.name === "ai_qualification_limit")?.value === 5, "AI per-run limit must default to five.");
 
