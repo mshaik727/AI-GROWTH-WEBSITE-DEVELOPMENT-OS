@@ -18,7 +18,7 @@ function runCode(node, inputItems, nodeLookup = {}) {
   return new Function("$input", "$", node.parameters.jsCode)(input, lookup);
 }
 
-ok(nodes.length === 70, "Expected 70 nodes after adding six missing source gates.");
+ok(nodes.length === 76, "Expected 76 nodes including the two secure file-upload paths.");
 ok(ids.size === nodes.length, "Node IDs must be unique.");
 ok(workflow.active === false, "Workflow must remain inactive.");
 
@@ -30,7 +30,7 @@ for (const [from, connection] of Object.entries(workflow.connections || {})) {
 }
 ok(missingTargets.length === 0, "All connection targets must exist.");
 
-const reachable = new Set(["01 | Start Business Discovery"]);
+const reachable = new Set(nodes.filter(node => node.type.endsWith("Trigger") || node.type === "n8n-nodes-base.webhook").map(node => node.name));
 let changed = true;
 while (changed) {
   changed = false;
@@ -84,7 +84,7 @@ const fixtures = {
  "data.gov.in":[{records:[{name:"Fixture DataGov",id:"d1"}]}],
  "OpenCity Bengaluru Datasets":[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",url:"",resources:[]}]}}],
  "Google Alerts RSS":[{title:"Fixture Alert",link:"https://alert.example",guid:"rss1"}],
- "CSV XLSX Licensed Imports":[{adapterStatus:"not_configured"}],
+ "CSV XLSX Licensed Imports":[{row:{businessName:"Fixture Imported Cafe",address:"MG Road",phone:"+911234567890",website:"https://imported.example",id:"csv-1"}}],
  "Common Crawl Index":[{data:'{"urlkey":"example","timestamp":"20260101000000","url":"https://crawl.example","status":"200"}'}],
  "Internet Archive CDX":[[["urlkey","timestamp","original","mimetype","statuscode"],["example","20260101000000","https://archive.example","text/html","200"]]]
 };
@@ -94,7 +94,7 @@ for (const node of normalizers) {
   const input = fixtures[source] || [{results:[{name:"Fallback",id:"fixture"}]}];
   try {
     const output = runCode(node,input);
-    const isAdapter = ["Overture Maps Dataset","Foursquare OS Places Dataset","CSV XLSX Licensed Imports"].includes(source);
+    const isAdapter = ["Overture Maps Dataset","Foursquare OS Places Dataset"].includes(source);
     let valid = Array.isArray(output) && output.length > 0;
     if (isAdapter) valid = valid && output[0].json.adapterStatus === "not_configured";
     else if (["Google Alerts RSS","Common Crawl Index","Internet Archive CDX","LangSearch Web Search","SearXNG Metasearch"].includes(source)) valid = valid && output[0].json.recordType === "web_discovery_candidate" && !!output[0].json.sourceUrl;
@@ -140,6 +140,13 @@ ok(openCity && openCity.type === "n8n-nodes-base.httpRequest" && openCity.parame
 const openCityNorm = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results");
 const openCityOut = runCode(openCityNorm,[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",resources:[]}]}}],{"02 | Configure India Search":{first:() => ({json:config})}});
 ok(openCityOut[0].json.recordType === "dataset_discovery_candidate" && openCityOut[0].json.sourceUrl === "https://data.opencity.in/dataset/fixture-dataset", "OpenCity must be labelled as dataset candidate, not business.");
+const csvNorm = nodes.find(node => node.id === "node_src_15_csv_xlsx_licensed_imports_normalize_results");
+const csvOut = runCode(csvNorm,[{row:{businessName:"Fixture Imported Cafe",address:"MG Road",phone:"+911234567890",website:"https://imported.example",id:"csv-1"}}]);
+ok(csvOut[0].json.businessName === "Fixture Imported Cafe" && csvOut[0].json.website === "https://imported.example", "CSV/XLSX imported rows must normalize into business records.");
+const uploadNodes = nodes.filter(node => node.type === "n8n-nodes-base.webhook");
+ok(uploadNodes.length === 2 && uploadNodes.every(node => node.parameters.options.rawBody === true), "CSV and XLSX uploads must use raw-body webhooks.");
+const extractNodes = nodes.filter(node => node.type === "n8n-nodes-base.extractFromFile");
+ok(extractNodes.length === 2 && extractNodes.some(node => node.parameters.operation === "csv") && extractNodes.some(node => node.parameters.operation === "xlsx"), "CSV and XLSX must use native Extract From File nodes.");
 for (const [id,count] of [["node_src_03_searxng_metasearch_enable_gate",2],["node_src_06_overture_maps_dataset_enable_gate",2],["node_src_05_foursquare_os_places_dataset_enable_gate",3],["node_src_09_google_alerts_rss_enable_gate",2],["node_src_11_common_crawl_index_enable_gate",3],["node_src_12_internet_archive_cdx_enable_gate",2]]) {
  const g=nodes.find(n=>n.id===id);
  ok(g && g.parameters.conditions.combinator==="and" && g.parameters.conditions.conditions.length===count,id+" must fail closed when configuration is missing.");
