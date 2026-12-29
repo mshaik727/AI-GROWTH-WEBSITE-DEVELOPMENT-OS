@@ -1404,14 +1404,6 @@
               }
             },
             {
-              "id": "COMMON_CRAWL_INDEX_URL_configured",
-              "leftValue": "={{$env.COMMON_CRAWL_INDEX_URL}}",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty"
-              }
-            },
-            {
               "id": "COMMON_CRAWL_URL_PATTERN_configured",
               "leftValue": "={{$env.COMMON_CRAWL_URL_PATTERN}}",
               "operator": {
@@ -1435,7 +1427,7 @@
       ],
       "parameters": {
         "method": "GET",
-        "url": "={{$env.COMMON_CRAWL_INDEX_URL}}",
+        "url": "={{$json.indexUrl}}",
         "options": {
           "timeout": 30000,
           "response": {
@@ -2361,6 +2353,55 @@
           "headerRow": true
         }
       }
+    },
+    {
+      "id": "node_src_11_common_crawl_catalog_request",
+      "name": "SRC-11 | Common Crawl | Fetch Latest Index Catalog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        1850
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://index.commoncrawl.org/collinfo.json",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "node_src_11_common_crawl_select_latest_index",
+      "name": "SRC-11 | Common Crawl | Select Latest Index",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        1850
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const incoming = $input.all().map(item => item.json || {});\nconst rows = incoming.flatMap(value => Array.isArray(value) ? value : [value]).filter(value => value && typeof value === \"object\");\nconst candidates = rows.filter(row => row.id && row[\"cdx-api\"]);\ncandidates.sort((a,b) => String(b.id).localeCompare(String(a.id)));\nconst latest = candidates[0];\nif (!latest) return [{json:{indexUrl:null,sourceError:\"Common Crawl collinfo catalog returned no usable index entries.\",adapterStatus:\"error\"}}];\nreturn [{json:{indexUrl:latest[\"cdx-api\"] || \"https://index.commoncrawl.org/\" + latest.id + \"-index\",indexId:latest.id}}];"
+      }
     }
   ],
   "connections": {
@@ -3018,18 +3059,12 @@
       "main": [
         [
           {
-            "node": "SRC-11 | Common Crawl Index | API Request",
+            "node": "SRC-11 | Common Crawl | Fetch Latest Index Catalog",
             "type": "main",
             "index": 0
           }
         ],
-        [
-          {
-            "node": "SRC-11 | Common Crawl Index | Normalize Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "SRC-11 | Common Crawl Index | API Request": {
@@ -3424,6 +3459,28 @@
         [
           {
             "node": "SRC-15 | CSV XLSX Licensed Imports | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-11 | Common Crawl | Fetch Latest Index Catalog": {
+      "main": [
+        [
+          {
+            "node": "SRC-11 | Common Crawl | Select Latest Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-11 | Common Crawl | Select Latest Index": {
+      "main": [
+        [
+          {
+            "node": "SRC-11 | Common Crawl Index | API Request",
             "type": "main",
             "index": 0
           }
