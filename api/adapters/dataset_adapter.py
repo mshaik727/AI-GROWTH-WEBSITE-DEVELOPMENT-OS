@@ -105,7 +105,7 @@ def query_overture(payload: dict[str, Any]) -> list[dict[str, Any]]:
             "s3://overturemaps-us-west-2/release/" + release
             + "/theme=places/type=place/*"
         )
-        sql = """
+        sql = f"""
             SELECT
                 id,
                 names.primary AS name,
@@ -116,7 +116,7 @@ def query_overture(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 list_extract(emails, 1) AS email,
                 bbox.ymin AS latitude,
                 bbox.xmin AS longitude
-            FROM read_parquet(?, hive_partitioning = 1)
+            FROM read_parquet('{parquet_path}', hive_partitioning = 1)
             WHERE bbox.xmin BETWEEN ? AND ?
               AND bbox.ymin BETWEEN ? AND ?
               AND names.primary IS NOT NULL
@@ -127,7 +127,7 @@ def query_overture(payload: dict[str, Any]) -> list[dict[str, Any]]:
         term = params["search_term"]
         like = "%" + term + "%"
         cursor = con.execute(sql, [
-            parquet_path, params["west"], params["east"], params["south"], params["north"],
+            params["west"], params["east"], params["south"], params["north"],
             term, like, like, params["limit"],
         ])
         return rows_as_dicts(cursor, [
