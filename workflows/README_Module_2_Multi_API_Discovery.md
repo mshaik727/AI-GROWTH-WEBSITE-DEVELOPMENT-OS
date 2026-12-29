@@ -29,11 +29,11 @@ Discover business prospects around the configured Indian city/coordinates, norma
 | Places/search APIs | Mappls, Geoapify, Foursquare, Google Places, TomTom, HERE | HTTP request + independent enable gate + source normalizer |
 | Open/public search | OpenStreetMap Overpass, Wikidata SPARQL, LangSearch, SearXNG, data.gov.in | HTTP request + independent enable gate + source normalizer |
 | Monitoring/research | Google Alerts RSS, Common Crawl, Internet Archive CDX | RSS/HTTP request + independent enable gate + source normalizer |
-| Dataset adapters | Overture Maps, Foursquare OS Places | Local DuckDB/GeoParquet and Iceberg adapters still require setup; fail-closed until configured |
+| Dataset adapters | Overture Maps, Foursquare OS Places | Local DuckDB adapter service included under `api/adapters`; install/start it and configure the Foursquare Portal token before enabling |
 | Licensed file import | CSV, XLSX | Two token-protected raw-body webhook routes + native Extract From File nodes; ready for controlled upload tests |
 | Civic dataset discovery | OpenCity Bengaluru | Public CKAN package-search API + source normalizer; returns dataset candidates, not business leads |
 
-**Important:** OpenCity is now connected to its public CKAN metadata API and returns dataset discovery candidates; it does not claim those datasets are business leads. Overture and Foursquare OS Places still require local DuckDB/Iceberg query adapters. CSV/XLSX now has separate token-protected raw-body webhook routes and native CSV/XLSX extraction nodes. These webhook executions bypass the manual-run merge and continue directly to deduplication/AI qualification; they do not depend on the manual configuration node.
+**Important:** OpenCity is now connected to its public CKAN metadata API and returns dataset discovery candidates; it does not claim those datasets are business leads. The local DuckDB service for Overture GeoParquet and Foursquare OS Places Iceberg is now included under `api/adapters`; it still needs to be installed, started and tested on the user's machine. CSV/XLSX now has separate token-protected raw-body webhook routes and native CSV/XLSX extraction nodes. These webhook executions bypass the manual-run merge and continue directly to deduplication/AI qualification; they do not depend on the manual configuration node.
 
 ## Configuration
 
@@ -76,8 +76,9 @@ HERE_API_KEY=
 LANGSEARCH_API_KEY=
 SEARXNG_BASE_URL=
 OPENCITY_BASE_URL=https://data.opencity.in
-OVERTURE_ADAPTER_URL=
-FSQ_OS_ADAPTER_URL=
+OVERTURE_ADAPTER_URL=http://127.0.0.1:3002/v1/overture/search
+OVERTURE_RELEASE=2026-12-16.0
+FSQ_OS_ADAPTER_URL=http://127.0.0.1:3002/v1/fsq-os/search
 FSQ_OS_TOKEN=
 DATA_GOV_IN_RESOURCE_ID=
 DATA_GOV_IN_API_KEY=
@@ -86,11 +87,13 @@ COMMON_CRAWL_URL_PATTERN=
 IA_URL_PATTERN=
 ```
 
-### Local dataset adapter request contract
+### Local dataset adapter service
 
-When configured, the Overture and Foursquare OS HTTP Request nodes send a POST JSON body with `city`, `state`, `country`, `latitude`, `longitude`, `radius_meters`, `limit`, `category`, and `search_term`.
+The two adapter services are implemented in `api/adapters/dataset_adapter.py`. Install and start them using the instructions in [`api/adapters/README.md`](../api/adapters/README.md). The Windows launcher creates a Python virtual environment and installs DuckDB; the service binds to `127.0.0.1:3002`. The first run downloads DuckDB's `httpfs` and `iceberg` extensions. No AI model, paid API or hosted database is used.
 
-Return JSON in this shape:
+Set `OVERTURE_ADAPTER_URL=http://127.0.0.1:3002/v1/overture/search` and `FSQ_OS_ADAPTER_URL=http://127.0.0.1:3002/v1/fsq-os/search` in the n8n process environment. Set `OVERTURE_RELEASE` to the current published release and `FSQ_OS_TOKEN` to the token created in the Foursquare Places Portal. The workflow sends the Foursquare token to the loopback adapter as a Bearer header; the adapter uses an in-memory DuckDB Iceberg secret and does not persist it.
+
+Both adapters accept the workflow's POST JSON fields: `city`, `state`, `country`, `latitude`, `longitude`, `radius_meters`, `limit`, `category`, and `search_term`. They return JSON in this shape:
 ```json
 {
   "results": [
@@ -107,7 +110,7 @@ Return JSON in this shape:
   ]
 }
 ```
-The Foursquare OS request adds `Authorization: Bearer $FSQ_OS_TOKEN`; the adapter must use this token only to authenticate to the Foursquare Places Portal Iceberg catalog and must never echo it in results or logs. Overture uses public GeoParquet data and does not need a token. These are adapter contracts only: no local DuckDB/Iceberg service is bundled or claimed to be running.
+The Foursquare OS request adds `Authorization: Bearer $FSQ_OS_TOKEN`; the adapter uses it only for the Places Portal Iceberg catalog and never echoes it in results or logs. Overture uses public GeoParquet data and does not need a token. The service code is included, but its remote queries have not yet been tested with the user's local network, release and Places Portal token.
 
 ### AI selection
 
@@ -157,7 +160,7 @@ node workflows/tests/module2-static-validation.js
 
 - This workflow has **not** been imported into or executed by your running n8n instance. The fixture harness is not a substitute for n8n's own execution engine.
 - No live API requests or provider credentials have been tested. API access, pricing, free quotas, terms and response variations must be checked individually.
-- Two local dataset query adapters (Overture DuckDB and Foursquare Iceberg) remain not configured.
+- The local DuckDB adapter service is now included, but it has not yet been installed, started or tested on the user's machine. The Overture S3 query and Foursquare Iceberg query still need controlled live tests; the latter requires a valid Places Portal token.
 - The workflow does not write to SQLite. The current Fastify API exposes health/provider-status routes only; it does not yet expose a business-lead persistence endpoint.
 - It does not crawl business websites, run Lighthouse/PageSpeed, inspect mobile layouts, audit SEO or verify live contact details.
 - AI scores are evidence-limited qualification suggestions, not website audits. Outreach drafts remain human-review-only.
@@ -165,13 +168,14 @@ node workflows/tests/module2-static-validation.js
 
 ## Safe first test
 
-1. Import the JSON into a non-production n8n workspace.
-2. Keep all 18 source flags false and leave `AI_PROVIDER` unset.
-3. Execute the manual trigger. Confirm disabled-source status items reach the final output without external requests.
-4. Enable **one** source only after its free-plan, licence and quota checks; test a narrow Bengaluru query.
-5. Inspect raw source output, normalized records, provenance and duplicate behavior.
-6. Test AI separately with one provider and a small quota; verify the fallback still returns all leads.
-7. Do not activate schedules, enable database writes or enable outreach during these tests.
+1. Start the local adapter service from `api/adapters/README.md` and confirm `http://127.0.0.1:3002/health` responds.
+2. Import the JSON into a non-production n8n workspace.
+3. Keep all 18 source flags false and leave `AI_PROVIDER` unset.
+4. Execute the manual trigger. Confirm disabled-source status items reach the final output without external requests.
+5. Enable **one** source only after its free-plan, licence and quota checks; test a narrow Bengaluru query. Test Overture and Foursquare only after their adapter-specific setup.
+6. Inspect raw source output, normalized records, public email/phone/website fields, provenance and duplicate behavior.
+7. Test AI separately with one provider and a small quota; verify the fallback still returns all leads.
+8. Do not activate schedules, enable database writes or enable outreach during these tests.
 
 **No paid fallback, no automatic outreach, no production activation and no database write are enabled by this workflow.**
 
