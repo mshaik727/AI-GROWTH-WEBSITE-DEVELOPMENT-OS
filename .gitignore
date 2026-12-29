@@ -9,3 +9,8 @@ api/.env.*
 # Build artifacts
 node_modules/
 dist/
+
+# Local Python dataset adapter environment and bytecode
+api/adapters/.venv/
+api/adapters/__pycache__/
+*.py[cod]
