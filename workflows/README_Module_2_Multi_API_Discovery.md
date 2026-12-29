@@ -3,7 +3,7 @@
 **Workflow:** `AI_GROWTH_OS_Module_2_Multi_API_Discovery.json`  
 **Project:** AI GROWTH WEBSITE DEVELOPMENT OS  
 **Branch:** `feat/module-2-business-search-api-sources`  
-**Status:** 18 source branches are represented in the workflow. The workflow remains inactive. Optional branches are disabled by default and several dataset sources still require their dedicated ingestion adapters.
+**Status:** 18 source branches are represented and connected to the search configuration. The workflow remains inactive. Optional branches are disabled by default; four dataset/file sources still require dedicated ingestion adapters. Current export: **55 nodes**.
 
 ## Source branches in this export
 
@@ -29,7 +29,7 @@
 - SRC-11 Common Crawl — CDX index HTTP adapter; requires a selected crawl index URL and URL pattern
 - SRC-12 Internet Archive — CDX HTTP adapter; requires a URL pattern
 
-Each added source has an enable gate, a disabled-result path, and a normalizer connected to the shared 18-input append Merge. This prevents an unconfigured optional source from being called simply because its branch exists. Dataset adapter contracts intentionally report `not_configured`; they are not falsely represented as working data readers.
+Each additional source has its own enable gate and normalizer. When a gate is false, the original search configuration item is routed directly to that source's normalizer, which emits an explicit `disabled` result; no placeholder node is needed. The 18 source outputs are grouped into two 9-input Append Merge nodes and then a final 2-input Append Merge. This respects n8n's documented 10-input maximum for Merge v3. Dataset adapter contracts intentionally report `not_configured`; they are not falsely represented as working data readers.
 
 ## Enable flags and configuration
 
@@ -83,14 +83,18 @@ The Set node defaults to Bengaluru, Karnataka, India (12.9716, 77.5946), 5 km ra
 - LangSearch is a web-search source, not a structured business directory; verify its current free allowance and payment requirements before enabling.
 - SearXNG is self-hosted software; local hosting and upstream search-engine terms still matter.
 - data.gov.in resources vary. A resource ID must be selected and its dataset's licence/relevance verified.
-- No SQLite writes, AI qualification, website scoring, outreach, or automatic activation is performed by this workflow.
+- No SQLite writes, AI qualification, website scoring, outreach, or automatic activation is performed by this workflow. AI qualification must be added as a downstream module; do not remove or weaken that stage to reduce discovery node count.
 
 ## Validation performed in repository update
 
 - JSON parsed successfully.
-- 65 nodes present.
-- 18 inputs configured on the append Merge.
-- 12 source enable gates present.
-- All connection targets resolve.
-- Code-node JavaScript syntax checked after the deduplication fix.
-- No live API or n8n import/execution test has been performed.
+- 55 nodes present after removing 12 redundant disabled-result placeholder nodes.
+- All 18 discovery source outputs remain connected.
+- All 12 additional source enable gates are connected to the shared search configuration.
+- Append Merge inputs are 9 + 9 + 2 (no Merge node exceeds 10 inputs).
+- Disabled gates are represented explicitly by their source normalizers.
+- Google Alerts RSS item parsing and Internet Archive CDX row parsing have source-specific handling.
+- Deduplication retains incomplete leads and source provenance while avoiding name-only/domain-only merges.
+- All connection targets resolve; all nodes are reachable from the manual trigger.
+- All Code-node JavaScript scripts pass syntax compilation.
+- No live API requests, n8n import/execution test, AI qualification, SQLite persistence or end-to-end test has been performed.
