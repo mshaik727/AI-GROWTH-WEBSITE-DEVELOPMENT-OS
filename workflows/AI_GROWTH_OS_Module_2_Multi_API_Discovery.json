@@ -1,0 +1,706 @@
+{
+  "name": "AI GROWTH WEBSITE DEVELOPMENT OS — Lead Generation Module 2 — Multi-API Discovery",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "start",
+      "name": "01 | Start Business Discovery",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field_country",
+              "name": "country",
+              "value": "India",
+              "type": "string"
+            },
+            {
+              "id": "field_city",
+              "name": "city",
+              "value": "Bengaluru",
+              "type": "string"
+            },
+            {
+              "id": "field_state",
+              "name": "state",
+              "value": "Karnataka",
+              "type": "string"
+            },
+            {
+              "id": "field_category",
+              "name": "category",
+              "value": "business",
+              "type": "string"
+            },
+            {
+              "id": "field_latitude",
+              "name": "latitude",
+              "value": 12.9716,
+              "type": "number"
+            },
+            {
+              "id": "field_longitude",
+              "name": "longitude",
+              "value": 77.5946,
+              "type": "number"
+            },
+            {
+              "id": "field_radius_meters",
+              "name": "radius_meters",
+              "value": 5000,
+              "type": "number"
+            },
+            {
+              "id": "field_limit",
+              "name": "limit",
+              "value": 20,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "config",
+      "name": "02 | Configure India Search",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://atlas.mappls.com/api/places/nearby/json",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "keywords",
+              "value": "={{$json.category}}"
+            },
+            {
+              "name": "refLocation",
+              "value": "={{$json.latitude + ',' + $json.longitude}}"
+            },
+            {
+              "name": "radius",
+              "value": "={{$json.radius_meters}}"
+            },
+            {
+              "name": "page",
+              "value": "1"
+            },
+            {
+              "name": "access_token",
+              "value": "={{$env.MAPPLS_API_KEY}}"
+            }
+          ]
+        }
+      },
+      "id": "mappls",
+      "name": "SRC-16 | Mappls | Nearby Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source = \"Mappls\";\nconst body = $json;\nconst rows = Array.isArray(body.results) ? body.results : Array.isArray(body.places) ? body.places : Array.isArray(body.items) ? body.items : Array.isArray(body.features) ? body.features.map(x => x.properties || x) : Array.isArray(body.suggestedLocations) ? body.suggestedLocations : [];\nconst pick=(o,keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nif(!rows.length)return [{json:{discoverySource:source,records:[],sourceError:body.error||body.message||(body.statusCode?('HTTP '+body.statusCode):null),retrievedAt:new Date().toISOString()}}];\nreturn rows.map(p=>{const loc=p.location||p.position||{};const d=p.displayName;return {json:{businessName:typeof d==='object'?d.text:pick(p,['name','title','displayName']),address:pick(p,['formattedAddress','formatted_address','address','address_line1']),phone:pick(p,['nationalPhoneNumber','internationalPhoneNumber','phone','tel']),website:pick(p,['websiteUri','website','url']),latitude:pick(loc,['latitude','lat'])??p.lat??null,longitude:pick(loc,['longitude','lon','lng'])??p.lon??p.lng??null,city:$('02 | Configure India Search').first().json.city,state:$('02 | Configure India Search').first().json.state,country:'India',category:$('02 | Configure India Search').first().json.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_id','place_id']),sourceUrl:pick(p,['url','websiteUri']),retrievedAt:new Date().toISOString(),rawSourceRecord:p}};});"
+      },
+      "id": "mappls_norm",
+      "name": "SRC-16 | Normalize Mappls Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.geoapify.com/v2/places",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "categories",
+              "value": "commercial,service"
+            },
+            {
+              "name": "filter",
+              "value": "={{'circle:' + $json.longitude + ',' + $json.latitude + ',' + $json.radius_meters}}"
+            },
+            {
+              "name": "limit",
+              "value": "={{$json.limit}}"
+            },
+            {
+              "name": "offset",
+              "value": "0"
+            },
+            {
+              "name": "apiKey",
+              "value": "={{$env.GEOAPIFY_API_KEY}}"
+            }
+          ]
+        }
+      },
+      "id": "geoapify",
+      "name": "SRC-18 | Geoapify | Places Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        220
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source = \"Geoapify\";\nconst body = $json;\nconst rows = Array.isArray(body.results) ? body.results : Array.isArray(body.places) ? body.places : Array.isArray(body.items) ? body.items : Array.isArray(body.features) ? body.features.map(x => x.properties || x) : Array.isArray(body.suggestedLocations) ? body.suggestedLocations : [];\nconst pick=(o,keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nif(!rows.length)return [{json:{discoverySource:source,records:[],sourceError:body.error||body.message||(body.statusCode?('HTTP '+body.statusCode):null),retrievedAt:new Date().toISOString()}}];\nreturn rows.map(p=>{const loc=p.location||p.position||{};const d=p.displayName;return {json:{businessName:typeof d==='object'?d.text:pick(p,['name','title','displayName']),address:pick(p,['formattedAddress','formatted_address','address','address_line1']),phone:pick(p,['nationalPhoneNumber','internationalPhoneNumber','phone','tel']),website:pick(p,['websiteUri','website','url']),latitude:pick(loc,['latitude','lat'])??p.lat??null,longitude:pick(loc,['longitude','lon','lng'])??p.lon??p.lng??null,city:$('02 | Configure India Search').first().json.city,state:$('02 | Configure India Search').first().json.state,country:'India',category:$('02 | Configure India Search').first().json.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_id','place_id']),sourceUrl:pick(p,['url','websiteUri']),retrievedAt:new Date().toISOString(),rawSourceRecord:p}};});"
+      },
+      "id": "geoapify_norm",
+      "name": "SRC-18 | Normalize Geoapify Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://places-api.foursquare.com/places/search",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{$json.category}}"
+            },
+            {
+              "name": "near",
+              "value": "={{$json.city + ', ' + $json.state + ', India'}}"
+            },
+            {
+              "name": "limit",
+              "value": "={{$json.limit}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $env.FOURSQUARE_API_KEY}}"
+            },
+            {
+              "name": "X-Places-Api-Version",
+              "value": "2025-06-17"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "fsq",
+      "name": "SRC-19 | Foursquare | Places Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source = \"Foursquare\";\nconst body = $json;\nconst rows = Array.isArray(body.results) ? body.results : Array.isArray(body.places) ? body.places : Array.isArray(body.items) ? body.items : Array.isArray(body.features) ? body.features.map(x => x.properties || x) : Array.isArray(body.suggestedLocations) ? body.suggestedLocations : [];\nconst pick=(o,keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nif(!rows.length)return [{json:{discoverySource:source,records:[],sourceError:body.error||body.message||(body.statusCode?('HTTP '+body.statusCode):null),retrievedAt:new Date().toISOString()}}];\nreturn rows.map(p=>{const loc=p.location||p.position||{};const d=p.displayName;return {json:{businessName:typeof d==='object'?d.text:pick(p,['name','title','displayName']),address:pick(p,['formattedAddress','formatted_address','address','address_line1']),phone:pick(p,['nationalPhoneNumber','internationalPhoneNumber','phone','tel']),website:pick(p,['websiteUri','website','url']),latitude:pick(loc,['latitude','lat'])??p.lat??null,longitude:pick(loc,['longitude','lon','lng'])??p.lon??p.lng??null,city:$('02 | Configure India Search').first().json.city,state:$('02 | Configure India Search').first().json.state,country:'India',category:$('02 | Configure India Search').first().json.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_id','place_id']),sourceUrl:pick(p,['url','websiteUri']),retrievedAt:new Date().toISOString(),rawSourceRecord:p}};});"
+      },
+      "id": "fsq_norm",
+      "name": "SRC-19 | Normalize Foursquare Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://places.googleapis.com/v1/places:searchText",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Goog-Api-Key",
+              "value": "={{$env.GOOGLE_MAPS_API_KEY}}"
+            },
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "places.id,places.displayName,places.formattedAddress,places.location,places.websiteUri,places.nationalPhoneNumber,places.types,nextPageToken"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({textQuery: $json.category + ' in ' + $json.city + ', ' + $json.state + ', India', pageSize: $json.limit, locationBias: {circle: {center: {latitude: $json.latitude, longitude: $json.longitude}, radius: $json.radius_meters}}})}}"
+      },
+      "id": "google",
+      "name": "SRC-20 | Google | Places Text Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        580
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source = \"Google\";\nconst body = $json;\nconst rows = Array.isArray(body.results) ? body.results : Array.isArray(body.places) ? body.places : Array.isArray(body.items) ? body.items : Array.isArray(body.features) ? body.features.map(x => x.properties || x) : Array.isArray(body.suggestedLocations) ? body.suggestedLocations : [];\nconst pick=(o,keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nif(!rows.length)return [{json:{discoverySource:source,records:[],sourceError:body.error||body.message||(body.statusCode?('HTTP '+body.statusCode):null),retrievedAt:new Date().toISOString()}}];\nreturn rows.map(p=>{const loc=p.location||p.position||{};const d=p.displayName;return {json:{businessName:typeof d==='object'?d.text:pick(p,['name','title','displayName']),address:pick(p,['formattedAddress','formatted_address','address','address_line1']),phone:pick(p,['nationalPhoneNumber','internationalPhoneNumber','phone','tel']),website:pick(p,['websiteUri','website','url']),latitude:pick(loc,['latitude','lat'])??p.lat??null,longitude:pick(loc,['longitude','lon','lng'])??p.lon??p.lng??null,city:$('02 | Configure India Search').first().json.city,state:$('02 | Configure India Search').first().json.state,country:'India',category:$('02 | Configure India Search').first().json.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_id','place_id']),sourceUrl:pick(p,['url','websiteUri']),retrievedAt:new Date().toISOString(),rawSourceRecord:p}};});"
+      },
+      "id": "google_norm",
+      "name": "SRC-20 | Normalize Google Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.tomtom.com/search/2/poiSearch/business.json",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{$env.TOMTOM_API_KEY}}"
+            },
+            {
+              "name": "limit",
+              "value": "={{$json.limit}}"
+            },
+            {
+              "name": "lat",
+              "value": "={{$json.latitude}}"
+            },
+            {
+              "name": "lon",
+              "value": "={{$json.longitude}}"
+            },
+            {
+              "name": "radius",
+              "value": "={{$json.radius_meters}}"
+            }
+          ]
+        }
+      },
+      "id": "tomtom",
+      "name": "SRC-21 | TomTom | POI Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        760
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source = \"TomTom\";\nconst body = $json;\nconst rows = Array.isArray(body.results) ? body.results : Array.isArray(body.places) ? body.places : Array.isArray(body.items) ? body.items : Array.isArray(body.features) ? body.features.map(x => x.properties || x) : Array.isArray(body.suggestedLocations) ? body.suggestedLocations : [];\nconst pick=(o,keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nif(!rows.length)return [{json:{discoverySource:source,records:[],sourceError:body.error||body.message||(body.statusCode?('HTTP '+body.statusCode):null),retrievedAt:new Date().toISOString()}}];\nreturn rows.map(p=>{const loc=p.location||p.position||{};const d=p.displayName;return {json:{businessName:typeof d==='object'?d.text:pick(p,['name','title','displayName']),address:pick(p,['formattedAddress','formatted_address','address','address_line1']),phone:pick(p,['nationalPhoneNumber','internationalPhoneNumber','phone','tel']),website:pick(p,['websiteUri','website','url']),latitude:pick(loc,['latitude','lat'])??p.lat??null,longitude:pick(loc,['longitude','lon','lng'])??p.lon??p.lng??null,city:$('02 | Configure India Search').first().json.city,state:$('02 | Configure India Search').first().json.state,country:'India',category:$('02 | Configure India Search').first().json.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_id','place_id']),sourceUrl:pick(p,['url','websiteUri']),retrievedAt:new Date().toISOString(),rawSourceRecord:p}};});"
+      },
+      "id": "tomtom_norm",
+      "name": "SRC-21 | Normalize TomTom Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://discover.search.hereapi.com/v1/discover",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{$json.category + ' in ' + $json.city + ' ' + $json.state + ' India'}}"
+            },
+            {
+              "name": "at",
+              "value": "={{$json.latitude + ',' + $json.longitude}}"
+            },
+            {
+              "name": "limit",
+              "value": "={{$json.limit}}"
+            },
+            {
+              "name": "apiKey",
+              "value": "={{$env.HERE_API_KEY}}"
+            }
+          ]
+        }
+      },
+      "id": "here",
+      "name": "SRC-22 | HERE | Discover Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        940
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source = \"HERE\";\nconst body = $json;\nconst rows = Array.isArray(body.results) ? body.results : Array.isArray(body.places) ? body.places : Array.isArray(body.items) ? body.items : Array.isArray(body.features) ? body.features.map(x => x.properties || x) : Array.isArray(body.suggestedLocations) ? body.suggestedLocations : [];\nconst pick=(o,keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nif(!rows.length)return [{json:{discoverySource:source,records:[],sourceError:body.error||body.message||(body.statusCode?('HTTP '+body.statusCode):null),retrievedAt:new Date().toISOString()}}];\nreturn rows.map(p=>{const loc=p.location||p.position||{};const d=p.displayName;return {json:{businessName:typeof d==='object'?d.text:pick(p,['name','title','displayName']),address:pick(p,['formattedAddress','formatted_address','address','address_line1']),phone:pick(p,['nationalPhoneNumber','internationalPhoneNumber','phone','tel']),website:pick(p,['websiteUri','website','url']),latitude:pick(loc,['latitude','lat'])??p.lat??null,longitude:pick(loc,['longitude','lon','lng'])??p.lon??p.lng??null,city:$('02 | Configure India Search').first().json.city,state:$('02 | Configure India Search').first().json.state,country:'India',category:$('02 | Configure India Search').first().json.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_id','place_id']),sourceUrl:pick(p,['url','websiteUri']),retrievedAt:new Date().toISOString(),rawSourceRecord:p}};});"
+      },
+      "id": "here_norm",
+      "name": "SRC-22 | Normalize HERE Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        940
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 6
+      },
+      "id": "merge",
+      "name": "08 | Merge All Business Search Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1080,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const all=$input.all().map(i=>i.json).filter(r=>r&&r.businessName);\nconst key=r=>[r.businessName,r.city,r.state].filter(Boolean).join('|').toLowerCase().replace(/[^a-z0-9|]/g,'');\nconst map=new Map();\nfor(const r of all){const k=key(r);if(!k)continue;if(!map.has(k))map.set(k,{...r,sourceObservations:[]});const x=map.get(k);x.sourceObservations.push({source:r.discoverySource,sourceRecordId:r.sourceRecordId,sourceUrl:r.sourceUrl,retrievedAt:r.retrievedAt});for(const f of ['website','phone','address','latitude','longitude'])if(!x[f]&&r[f])x[f]=r[f];}\nreturn [...map.values()].map(r=>({json:{...r,sourceCount:r.sourceObservations.length,websiteStatus:r.website?'found':'not_found',leadStatus:'discovered_unqualified'}}));"
+      },
+      "id": "dedupe",
+      "name": "09 | Merge Duplicate Businesses & Preserve Provenance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        400
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "output",
+      "name": "10 | Return Discovered Leads",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1550,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "01 | Start Business Discovery": {
+      "main": [
+        [
+          {
+            "node": "02 | Configure India Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 | Configure India Search": {
+      "main": [
+        [
+          {
+            "node": "SRC-16 | Mappls | Nearby Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SRC-18 | Geoapify | Places Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SRC-19 | Foursquare | Places Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SRC-20 | Google | Places Text Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SRC-21 | TomTom | POI Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SRC-22 | HERE | Discover Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-16 | Mappls | Nearby Search": {
+      "main": [
+        [
+          {
+            "node": "SRC-16 | Normalize Mappls Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-16 | Normalize Mappls Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-18 | Geoapify | Places Search": {
+      "main": [
+        [
+          {
+            "node": "SRC-18 | Normalize Geoapify Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-18 | Normalize Geoapify Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "SRC-19 | Foursquare | Places Search": {
+      "main": [
+        [
+          {
+            "node": "SRC-19 | Normalize Foursquare Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-19 | Normalize Foursquare Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "SRC-20 | Google | Places Text Search": {
+      "main": [
+        [
+          {
+            "node": "SRC-20 | Normalize Google Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-20 | Normalize Google Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "SRC-21 | TomTom | POI Search": {
+      "main": [
+        [
+          {
+            "node": "SRC-21 | Normalize TomTom Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-21 | Normalize TomTom Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "SRC-22 | HERE | Discover Search": {
+      "main": [
+        [
+          {
+            "node": "SRC-22 | Normalize HERE Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-22 | Normalize HERE Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "08 | Merge All Business Search Sources": {
+      "main": [
+        [
+          {
+            "node": "09 | Merge Duplicate Businesses & Preserve Provenance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 | Merge Duplicate Businesses & Preserve Provenance": {
+      "main": [
+        [
+          {
+            "node": "10 | Return Discovered Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true
+  },
+  "versionId": "agos-module2-multi-api-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
