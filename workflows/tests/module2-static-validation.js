@@ -146,6 +146,8 @@ const csvOut = runCode(csvNorm,[{row:{businessName:"Fixture Imported Cafe",addre
 ok(csvOut[0].json.businessName === "Fixture Imported Cafe" && csvOut[0].json.website === "https://imported.example", "CSV/XLSX imported rows must normalize into business records.");
 const uploadNodes = nodes.filter(node => node.type === "n8n-nodes-base.webhook");
 ok(uploadNodes.length === 2 && uploadNodes.every(node => node.parameters.options.rawBody === true), "CSV and XLSX uploads must use raw-body webhooks.");
+const uploadGates = nodes.filter(node => node.name.includes("Secure Upload Gate"));
+ok(uploadGates.length === 2 && uploadGates.every(node => node.parameters.conditions.conditions.some(condition => String(condition.leftValue).includes("FILE_IMPORT_TOKEN")) && node.parameters.conditions.conditions.some(condition => String(condition.leftValue).includes("x-import-token"))), "Both file upload routes must require the configured secret header token.");
 const extractNodes = nodes.filter(node => node.type === "n8n-nodes-base.extractFromFile");
 ok(extractNodes.length === 2 && extractNodes.some(node => node.parameters.operation === "csv") && extractNodes.some(node => node.parameters.operation === "xlsx"), "CSV and XLSX must use native Extract From File nodes.");
 for (const [id,count] of [["node_src_03_searxng_metasearch_enable_gate",2],["node_src_06_overture_maps_dataset_enable_gate",2],["node_src_05_foursquare_os_places_dataset_enable_gate",3],["node_src_09_google_alerts_rss_enable_gate",2],["node_src_11_common_crawl_index_enable_gate",2],["node_src_12_internet_archive_cdx_enable_gate",2]]) {
