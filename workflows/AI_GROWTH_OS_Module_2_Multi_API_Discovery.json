@@ -502,7 +502,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const all = $input.all().map(item => item.json || {}).filter(record => record && (record.businessName || record.website || record.phone || record.sourceRecordId || record.sourceUrl));\nconst clean = value => String(value || \"\").trim().toLowerCase();\nconst compact = value => clean(value).replace(/[^a-z0-9]/g,\"\");\nconst domainOf = value => { const raw = String(value || \"\").trim().toLowerCase(); if (!raw) return \"\"; try { return new URL(raw).hostname.replace(/^www\\./,\"\"); } catch { return raw.replace(/^https?:\\/\\//,\"\").replace(/^www\\./,\"\").split(/[/?#]/)[0]; } };\nconst key = record => {\n const domain = domainOf(record.website), name = compact(record.businessName), place = compact([record.address,record.city,record.state].filter(Boolean).join(\" \")), phone = String(record.phone || \"\").replace(/\\D/g,\"\");\n if (domain && name && place) return \"domain-name-place:\" + domain + \"|\" + name + \"|\" + place;\n if (domain && name) return \"domain-name:\" + domain + \"|\" + name;\n if (phone && name && place) return \"phone-name-place:\" + phone + \"|\" + name + \"|\" + place;\n if (name && place) return \"name-place:\" + name + \"|\" + place;\n if (name && record.city) return \"name-city:\" + name + \"|\" + compact(record.city) + \"|\" + compact(record.state);\n if (domain && place) return \"domain-place:\" + domain + \"|\" + place;\n if (phone) return \"phone:\" + phone;\n if (record.discoverySource && record.sourceRecordId) return \"source-id:\" + record.discoverySource + \"|\" + record.sourceRecordId;\n if (record.sourceUrl) return \"source-url:\" + clean(record.sourceUrl);\n return null;\n};\nconst merged = new Map();\nfor (const record of all) {\n const dedupeKey = key(record); if (!dedupeKey) continue;\n if (!merged.has(dedupeKey)) merged.set(dedupeKey,{...record,sourceObservations:[]});\n const target = merged.get(dedupeKey), observation = {source:record.discoverySource || null,sourceRecordId:record.sourceRecordId || null,sourceUrl:record.sourceUrl || null,retrievedAt:record.retrievedAt || null};\n if (observation.source && !target.sourceObservations.some(item => item.source === observation.source && item.sourceRecordId === observation.sourceRecordId && item.sourceUrl === observation.sourceUrl)) target.sourceObservations.push(observation);\n for (const field of [\"businessName\",\"candidateTitle\",\"website\",\"phone\",\"address\",\"latitude\",\"longitude\",\"city\",\"state\",\"country\",\"category\"]) if ((target[field] === undefined || target[field] === null || target[field] === \"\") && record[field] !== undefined && record[field] !== null && record[field] !== \"\") target[field] = record[field];\n}\nconst config = $(\"02 | Configure India Search\").first().json, aiLimit = Math.max(0,Number(config.ai_qualification_limit || 0));\nlet aiCount = 0;\nreturn [...merged.values()].map(record => {\n const aiEligible = !!record.businessName && record.recordType !== \"web_discovery_candidate\" && aiCount < aiLimit; if (aiEligible) aiCount++;\n return {json:{...record,sourceCount:record.sourceObservations.length,websiteStatus:record.website ? \"found\" : \"not_found_in_sources\",leadStatus:record.businessName ? \"discovered_unqualified\" : \"web_candidate_needs_business_verification\",aiEligible,aiEligibilityReason:aiEligible ? \"within_per_run_AI_limit\" : (!record.businessName ? \"business_identity_not_verified\" : \"AI_limit_reached_or_candidate_record\")}};\n});"
+        "jsCode": "const all = $input.all().map(item => item.json || {}).filter(record => record && (record.businessName || record.website || record.phone || record.sourceRecordId || record.sourceUrl));\nconst clean = value => String(value || \"\").trim().toLowerCase();\nconst compact = value => clean(value).replace(/[^a-z0-9]/g,\"\");\nconst domainOf = value => { const raw = String(value || \"\").trim().toLowerCase(); if (!raw) return \"\"; try { return new URL(raw).hostname.replace(/^www\\./,\"\"); } catch { return raw.replace(/^https?:\\/\\//,\"\").replace(/^www\\./,\"\").split(/[/?#]/)[0]; } };\nconst key = (record,index) => {\n const domain = domainOf(record.website), name = compact(record.businessName), place = compact([record.address,record.city,record.state].filter(Boolean).join(\" \")), phone = String(record.phone || \"\").replace(/\\D/g,\"\");\n if (domain && name && place) return \"domain-name-place:\" + domain + \"|\" + name + \"|\" + place;\n if (domain && name) return \"domain-name:\" + domain + \"|\" + name;\n if (phone && name && place) return \"phone-name-place:\" + phone + \"|\" + name + \"|\" + place;\n if (name && place) return \"name-place:\" + name + \"|\" + place;\n if (name && record.city) return \"name-city:\" + name + \"|\" + compact(record.city) + \"|\" + compact(record.state);\n if (domain && place) return \"domain-place:\" + domain + \"|\" + place;\n if (phone) return \"phone:\" + phone;\n if (record.discoverySource && record.sourceRecordId) return \"source-id:\" + record.discoverySource + \"|\" + record.sourceRecordId;\n if (record.sourceUrl) return \"source-url:\" + clean(record.sourceUrl);\n return \"unkeyed:\" + index;\n};\nconst merged = new Map();\nfor (let recordIndex = 0; recordIndex < all.length; recordIndex++) {\n const record = all[recordIndex];\n const dedupeKey = key(record,recordIndex);\n if (!merged.has(dedupeKey)) merged.set(dedupeKey,{...record,sourceObservations:[]});\n const target = merged.get(dedupeKey), observation = {source:record.discoverySource || null,sourceRecordId:record.sourceRecordId || null,sourceUrl:record.sourceUrl || null,retrievedAt:record.retrievedAt || null};\n if (observation.source && !target.sourceObservations.some(item => item.source === observation.source && item.sourceRecordId === observation.sourceRecordId && item.sourceUrl === observation.sourceUrl)) target.sourceObservations.push(observation);\n for (const field of [\"businessName\",\"candidateTitle\",\"website\",\"phone\",\"address\",\"latitude\",\"longitude\",\"city\",\"state\",\"country\",\"category\"]) if ((target[field] === undefined || target[field] === null || target[field] === \"\") && record[field] !== undefined && record[field] !== null && record[field] !== \"\") target[field] = record[field];\n}\nconst configNode = $(\"02 | Configure India Search\");\nconst config = configNode.isExecuted ? configNode.first().json : {ai_qualification_limit:5};\nconst aiLimit = Math.max(0,Number(config.ai_qualification_limit || 0));\nlet aiCount = 0;\nreturn [...merged.values()].map(record => {\n const aiEligible = !!record.businessName && record.recordType !== \"web_discovery_candidate\" && aiCount < aiLimit; if (aiEligible) aiCount++;\n return {json:{...record,sourceCount:record.sourceObservations.length,websiteStatus:record.website ? \"found\" : \"not_found_in_sources\",leadStatus:record.businessName ? \"discovered_unqualified\" : \"web_candidate_needs_business_verification\",aiEligible,aiEligibilityReason:aiEligible ? \"within_per_run_AI_limit\" : (!record.businessName ? \"business_identity_not_verified\" : \"AI_limit_reached_or_candidate_record\")}};\n});"
       },
       "id": "dedupe",
       "name": "09 | Merge Duplicate Businesses & Preserve Provenance",
@@ -733,6 +733,14 @@
               "operator": {
                 "type": "string",
                 "operation": "equals"
+              }
+            },
+            {
+              "id": "require_langsearch_api_key",
+              "leftValue": "={{$env.LANGSEARCH_API_KEY}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
               }
             }
           ],
@@ -1132,6 +1140,22 @@
                 "type": "string",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "require_data_gov_in_api_key",
+              "leftValue": "={{$env.DATA_GOV_IN_API_KEY}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "require_data_gov_in_resource_id",
+              "leftValue": "={{$env.DATA_GOV_IN_RESOURCE_ID}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
             }
           ],
           "combinator": "and"
@@ -1385,52 +1409,6 @@
       }
     },
     {
-      "id": "node_src_15_csv_xlsx_licensed_imports_enable_gate",
-      "name": "SRC-15 | CSV XLSX Licensed Imports | Enable Gate",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        500,
-        2605
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "FILE_IMPORT_enabled",
-              "leftValue": "={{$env.FILE_IMPORT_ENABLED}}",
-              "rightValue": "true",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        }
-      }
-    },
-    {
-      "id": "node_src_15_csv_xlsx_licensed_imports_dataset_adapter_contract",
-      "name": "SRC-15 | CSV XLSX Licensed Imports | Manual Trigger Status",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        790,
-        2605
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "return [{json:{discoverySource:\"CSV XLSX Licensed Imports\",records:[],adapterStatus:\"not_configured\",adapterNote:\"Requires an explicit file-import adapter or n8n binary upload route. Only import licensed/user-supplied CSV/XLSX files.\",requiredEnvironment:\"LEAD_FILE_IMPORT_ADAPTER_URL\",retrievedAt:new Date().toISOString()}}];"
-      }
-    },
-    {
       "id": "node_src_15_csv_xlsx_licensed_imports_normalize_results",
       "name": "SRC-15 | CSV XLSX Licensed Imports | Normalize Results",
       "type": "n8n-nodes-base.code",
@@ -1677,7 +1655,7 @@
     {
       "parameters": {
         "mode": "append",
-        "numberInputs": 9
+        "numberInputs": 8
       },
       "id": "merge_b",
       "name": "08B | Append Discovery Sources 10–18",
@@ -1724,6 +1702,14 @@
                       "type": "string",
                       "operation": "equals"
                     }
+                  },
+                  {
+                    "leftValue": "={{$env.OPENROUTER_API_KEY}}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty"
+                    }
                   }
                 ],
                 "combinator": "and"
@@ -1753,6 +1739,14 @@
                     "operator": {
                       "type": "string",
                       "operation": "equals"
+                    }
+                  },
+                  {
+                    "leftValue": "={{$env.GEMINI_API_KEY}}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty"
                     }
                   }
                 ],
@@ -1784,6 +1778,14 @@
                       "type": "string",
                       "operation": "equals"
                     }
+                  },
+                  {
+                    "leftValue": "={{$env.NVIDIA_API_KEY}}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty"
+                    }
                   }
                 ],
                 "combinator": "and"
@@ -1813,6 +1815,14 @@
                     "operator": {
                       "type": "string",
                       "operation": "equals"
+                    }
+                  },
+                  {
+                    "leftValue": "={{$env.GROQ_API_KEY}}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty"
                     }
                   }
                 ],
@@ -2086,6 +2096,14 @@
                 "type": "string",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "require_mappls_api_key",
+              "leftValue": "={{$env.MAPPLS_API_KEY}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
             }
           ],
           "combinator": "and"
@@ -2117,6 +2135,14 @@
               "operator": {
                 "type": "string",
                 "operation": "equals"
+              }
+            },
+            {
+              "id": "require_geoapify_api_key",
+              "leftValue": "={{$env.GEOAPIFY_API_KEY}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
               }
             }
           ],
@@ -2150,6 +2176,14 @@
                 "type": "string",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "require_foursquare_api_key",
+              "leftValue": "={{$env.FOURSQUARE_API_KEY}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
             }
           ],
           "combinator": "and"
@@ -2181,6 +2215,14 @@
               "operator": {
                 "type": "string",
                 "operation": "equals"
+              }
+            },
+            {
+              "id": "require_google_maps_api_key",
+              "leftValue": "={{$env.GOOGLE_MAPS_API_KEY}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
               }
             }
           ],
@@ -2214,6 +2256,14 @@
                 "type": "string",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "require_tomtom_api_key",
+              "leftValue": "={{$env.TOMTOM_API_KEY}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
             }
           ],
           "combinator": "and"
@@ -2245,6 +2295,14 @@
               "operator": {
                 "type": "string",
                 "operation": "equals"
+              }
+            },
+            {
+              "id": "require_here_api_key",
+              "leftValue": "={{$env.HERE_API_KEY}}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
               }
             }
           ],
@@ -2559,11 +2617,6 @@
           },
           {
             "node": "SRC-09 | Google Alerts RSS | Enable Gate",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "SRC-15 | CSV XLSX Licensed Imports | Enable Gate",
             "type": "main",
             "index": 0
           },
@@ -3083,42 +3136,13 @@
         ]
       ]
     },
-    "SRC-15 | CSV XLSX Licensed Imports | Enable Gate": {
-      "main": [
-        [
-          {
-            "node": "SRC-15 | CSV XLSX Licensed Imports | Manual Trigger Status",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "SRC-15 | CSV XLSX Licensed Imports | Normalize Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "SRC-15 | CSV XLSX Licensed Imports | Manual Trigger Status": {
-      "main": [
-        [
-          {
-            "node": "SRC-15 | CSV XLSX Licensed Imports | Normalize Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "SRC-15 | CSV XLSX Licensed Imports | Normalize Results": {
       "main": [
         [
           {
-            "node": "08B | Append Discovery Sources 10–18",
+            "node": "09 | Merge Duplicate Businesses & Preserve Provenance",
             "type": "main",
-            "index": 6
+            "index": 0
           }
         ]
       ]
@@ -3132,7 +3156,13 @@
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "SRC-11 | Common Crawl Index | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "SRC-11 | Common Crawl Index | API Request": {
@@ -3152,7 +3182,7 @@
           {
             "node": "08B | Append Discovery Sources 10–18",
             "type": "main",
-            "index": 7
+            "index": 6
           }
         ]
       ]
@@ -3192,7 +3222,7 @@
           {
             "node": "08B | Append Discovery Sources 10–18",
             "type": "main",
-            "index": 8
+            "index": 7
           }
         ]
       ]
