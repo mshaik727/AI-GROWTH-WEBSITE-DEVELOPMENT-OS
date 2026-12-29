@@ -2870,9 +2870,7 @@
             "node": "AI-00 | Route to Selected AI Provider",
             "type": "main",
             "index": 0
-          }
-        ],
-        [
+          },
           {
             "node": "11 | SQLite Lead Persistence | Enable Gate",
             "type": "main",
