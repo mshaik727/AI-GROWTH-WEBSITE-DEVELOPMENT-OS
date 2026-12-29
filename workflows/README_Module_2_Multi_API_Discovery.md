@@ -166,3 +166,23 @@ node workflows/tests/module2-static-validation.js
 - **Internet Archive CDX:** requires a specific known website/domain pattern, normally discovered from another source; this is historical enrichment.
 
 The n8n HTTP Request node supports JSON/text/file response modes, pagination, and bounded retries. Binary files should be handled as binary and extracted with Extract From File rather than parsed as ordinary JSON. See the [HTTP Request node](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/), [pagination](https://docs.n8n.io/build/code-in-n8n/cookbook/http-request-node/pagination), and [Extract From File](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.extractfromfile/) documentation.
+
+
+### Secure CSV/XLSX file upload
+
+The workflow includes two raw-body webhook routes (one CSV, one XLSX). Both are protected by a shared header token and require:
+```text
+FILE_IMPORT_ENABLED=true
+FILE_IMPORT_TOKEN=<long-random-secret>
+```
+Set these in the **n8n process environment**, not only in the Fastify API `.env`. Keep the workflow inactive until the token is set. The upload routes expect the file as the raw request body (not multipart form-data), with the file binary field named `data`.
+
+Use the test webhook URL shown by n8n while manually listening, or the production webhook URL only after deliberate activation. Example CSV upload:
+```powershell
+curl.exe -X POST -H "x-import-token: YOUR_SECRET" -H "Content-Type: text/csv" --data-binary "@leads.csv" "http://127.0.0.1:5678/webhook-test/module2/import-leads/csv"
+```
+Example XLSX upload:
+```powershell
+curl.exe -X POST -H "x-import-token: YOUR_SECRET" -H "Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" --data-binary "@leads.xlsx" "http://127.0.0.1:5678/webhook-test/module2/import-leads/xlsx"
+```
+Expected columns include `businessName` (or `name`), `address`, `phone`, `website`, `category`, `email`, and optional `id` / `source_url`. Use only files you own or are licensed to process. Do not upload personal contact lists without a lawful basis.
