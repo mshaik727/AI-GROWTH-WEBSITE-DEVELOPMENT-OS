@@ -154,7 +154,9 @@ def query_fsq_os(payload: dict[str, Any], token: str) -> list[dict[str, Any]]:
         )
         con.execute(
             "ATTACH 'places' AS places (TYPE iceberg, SECRET fsq_portal, "
-            "ENDPOINT '" + FSQ_CATALOG_ENDPOINT + "', READ_ONLY)"
+            "ENDPOINT '" + FSQ_CATALOG_ENDPOINT + "', "
+            "ACCESS_DELEGATION_MODE 'vended_credentials', "
+            "EXTRA_HTTP_HEADERS MAP {'X-Iceberg-Access-Delegation': 'true'}, READ_ONLY)"
         )
         sql = """
             SELECT
