@@ -17,6 +17,17 @@ npm test
 
 The tests start an isolated API process, verify default-deny safety settings, and exercise SQLite persistence using a temporary database that is deleted at the end. They do not call external providers.
 
+## Start the Module 2 first-test API
+
+For the controlled discovery-to-test-SQLite run, stop any API already using port 3001, then run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\start-module2-first-test.ps1
+```
+
+The script installs locked dependencies, builds and tests the API, generates a random local token, and starts Fastify with writes limited to `api/data/module2-first-test.sqlite`. It writes the token to the git-ignored `.first-test-token` file so the separate n8n process can read the same token. It does not enable AI, live API providers, or outreach.
+
 ## Start in safe mode
 
 Copy `.env.example` to `.env`. Keep all safety defaults unchanged:
