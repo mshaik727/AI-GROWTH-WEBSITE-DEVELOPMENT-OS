@@ -1,14 +1,14 @@
 # 13 — n8n 15-Node Workflow
 
 **Project:** AI Growth Website Development OS  
-**Status:** Selected design only — not implemented, not verified.  
+**Status:** Original 15-node design specification. A separate 17-node multi-API discovery workflow export now exists at `workflows/AI_GROWTH_OS_Module_2_Multi_API_Discovery.json`; it has structural and JavaScript syntax checks only, not an n8n import or execution test.  
 **Date:** 2026-12-27
 
 ## Purpose
 
 Documents the selected n8n workflow design: "AI Growth OS V4 — Complete Business Discovery & Lead Intelligence (15 Nodes)". This is the **selected workflow design**, not proof that it has been implemented. No n8n workflow JSON exists in the project directory.
 
-The mock JavaScript simulator previously supplied tests three proposed paths but does **not** prove actual n8n compatibility. Where a node description says "mock implementation", it refers to that simulator's placeholder behaviour, not a live n8n node.
+The mock JavaScript simulator previously supplied tests three proposed paths but does **not** prove actual n8n compatibility. Where a node description says "mock implementation", it refers to that simulator's placeholder behaviour, not a live n8n node. The newer Module 2 workflow is a separate export and does not make every stage in this 15-node specification operational.
 
 ## 2. Execution order and node reference
 
@@ -909,4 +909,4 @@ Node 04 remains the single logical discovery stage, but its implementation is a 
 
 **Contact enrichment:** after a business website is identified, a separate website-contact extraction step may collect business phone/email only when explicitly published on an official website or other permitted public source. Store source URL, retrieval timestamp and verification status. Do not infer addresses, scrape restricted directories, harvest personal emails, or auto-send outreach.
 
-**Important status:** these are design updates only. No API key, provider connection, live request, n8n workflow JSON, or provider activation is asserted by this documentation.
+**Important status:** the six API branches are now represented in the separate Module 2 workflow JSON export. No API key, provider account connection, live request, n8n import/execution test, or provider activation is asserted. Pagination, quota counters/circuit breakers, and source fixture tests remain outstanding.
