@@ -1,5 +1,5 @@
 {
-  "name": "AI GROWTH WEBSITE DEVELOPMENT OS — Lead Generation Module 2 — Multi-API Discovery",
+  "name": "AI GROWTH WEBSITE DEVELOPMENT OS - Module 2 Multi-Source Discovery",
   "nodes": [
     {
       "parameters": {},
@@ -62,6 +62,18 @@
               "id": "field_limit",
               "name": "limit",
               "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "field_search_term",
+              "name": "search_term",
+              "value": "business",
+              "type": "string"
+            },
+            {
+              "id": "field_overpass_timeout",
+              "name": "overpass_timeout",
+              "value": 25,
               "type": "number"
             }
           ]
@@ -452,7 +464,7 @@
     {
       "parameters": {
         "mode": "append",
-        "numberInputs": 6
+        "numberInputs": 18
       },
       "id": "merge",
       "name": "08 | Merge All Business Search Sources",
@@ -466,7 +478,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const all=$input.all().map(i=>i.json).filter(r=>r&&r.businessName);\nconst key=r=>[r.businessName,r.city,r.state].filter(Boolean).join('|').toLowerCase().replace(/[^a-z0-9|]/g,'');\nconst map=new Map();\nfor(const r of all){const k=key(r);if(!k)continue;if(!map.has(k))map.set(k,{...r,sourceObservations:[]});const x=map.get(k);x.sourceObservations.push({source:r.discoverySource,sourceRecordId:r.sourceRecordId,sourceUrl:r.sourceUrl,retrievedAt:r.retrievedAt});for(const f of ['website','phone','address','latitude','longitude'])if(!x[f]&&r[f])x[f]=r[f];}\nreturn [...map.values()].map(r=>({json:{...r,sourceCount:r.sourceObservations.length,websiteStatus:r.website?'found':'not_found',leadStatus:'discovered_unqualified'}}));"
+        "jsCode": "const all=$input.all().map(i=>i.json).filter(r=>r && (r.businessName || r.website));\nconst norm=s=>String(s||'').toLowerCase().replace(/^https?:\\\\/\\\\//,'').replace(/^www\\\\./,'').replace(/\\\\/$/,'').replace(/[^a-z0-9]/g,'');\nconst key=r=>{const domain=r.website?norm(r.website):'';const phone=String(r.phone||'').replace(/\\\\D/g,'');const name=norm(r.businessName);const place=norm([r.address,r.city,r.state].filter(Boolean).join(' '));return domain?`domain:${domain}`:phone?`phone:${phone}`:name?`name:${name}|${place}`:null;};\nconst map=new Map();\nfor(const r of all){const k=key(r);if(!k)continue;if(!map.has(k))map.set(k,{...r,sourceObservations:[]});const x=map.get(k);if(r.discoverySource)x.sourceObservations.push({source:r.discoverySource,sourceRecordId:r.sourceRecordId,sourceUrl:r.sourceUrl,retrievedAt:r.retrievedAt});for(const f of ['website','phone','address','latitude','longitude'])if(!x[f]&&r[f])x[f]=r[f];}\nreturn [...map.values()].map(r=>({json:{...r,sourceCount:r.sourceObservations.length,websiteStatus:r.website?'found':'not_found',leadStatus:r.businessName?'discovered_unqualified':'web_candidate_needs_business_verification'}}));"
       },
       "id": "dedupe",
       "name": "09 | Merge Duplicate Businesses & Preserve Provenance",
@@ -487,6 +499,1122 @@
         1550,
         400
       ]
+    },
+    {
+      "id": "node_src_01_openstreetmap_overpass_enable_gate",
+      "name": "SRC-01 | OpenStreetMap Overpass | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        1120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "OVERPASS_enabled",
+              "leftValue": "={{$env.OVERPASS_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_01_openstreetmap_overpass_api_request",
+      "name": "SRC-01 | OpenStreetMap Overpass | API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        790,
+        1120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://overpass.private.coffee/api/interpreter",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "raw",
+        "contentType": "text/plain",
+        "rawContentType": "text/plain",
+        "body": "={{'[out:json][timeout:25];(nwr(around:' + $json.radius_meters + ',' + $json.latitude + ',' + $json.longitude + ')[name][shop];nwr(around:' + $json.radius_meters + ',' + $json.latitude + ',' + $json.longitude + ')[name][office];nwr(around:' + $json.radius_meters + ',' + $json.latitude + ',' + $json.longitude + ')[name][craft];nwr(around:' + $json.radius_meters + ',' + $json.latitude + ',' + $json.longitude + ')[name][amenity];);out center;'}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "node_src_01_openstreetmap_overpass_disabled_source_result",
+      "name": "SRC-01 | OpenStreetMap Overpass | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        1190
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"OpenStreetMap Overpass\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set OVERPASS_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_01_openstreetmap_overpass_normalize_results",
+      "name": "SRC-01 | OpenStreetMap Overpass | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        1120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"OpenStreetMap Overpass\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_04_wikidata_sparql_enable_gate",
+      "name": "SRC-04 | Wikidata SPARQL | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        1285
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "WIKIDATA_enabled",
+              "leftValue": "={{$env.WIKIDATA_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_04_wikidata_sparql_api_request",
+      "name": "SRC-04 | Wikidata SPARQL | API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        790,
+        1285
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://query.wikidata.org/sparql",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/sparql-results+json"
+            },
+            {
+              "name": "User-Agent",
+              "value": "AI-GROWTH-WEBSITE-DEVELOPMENT-OS/1.0 (business discovery)"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{'SELECT ?item ?itemLabel ?website WHERE { ?item wdt:P17 wd:Q668; wdt:P31/wdt:P279* wd:Q4830453. OPTIONAL { ?item wdt:P856 ?website. } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } } LIMIT ' + $json.limit}}"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "node_src_04_wikidata_sparql_disabled_source_result",
+      "name": "SRC-04 | Wikidata SPARQL | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        1355
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"Wikidata SPARQL\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set WIKIDATA_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_04_wikidata_sparql_normalize_results",
+      "name": "SRC-04 | Wikidata SPARQL | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        1285
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"Wikidata SPARQL\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_02_langsearch_web_search_enable_gate",
+      "name": "SRC-02 | LangSearch Web Search | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        1450
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "LANGSEARCH_enabled",
+              "leftValue": "={{$env.LANGSEARCH_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_02_langsearch_web_search_api_request",
+      "name": "SRC-02 | LangSearch Web Search | API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        790,
+        1450
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.langsearch.com/v1/web-search",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{'Bearer ' + $env.LANGSEARCH_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: $json.category + ' businesses in ' + $json.city + ', ' + $json.state + ', India official website contact', count: $json.limit, contents: {text: false}, freshness: 'noLimit'} }}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "node_src_02_langsearch_web_search_disabled_source_result",
+      "name": "SRC-02 | LangSearch Web Search | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        1520
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"LangSearch Web Search\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set LANGSEARCH_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_02_langsearch_web_search_normalize_results",
+      "name": "SRC-02 | LangSearch Web Search | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        1450
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"LangSearch Web Search\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_03_searxng_metasearch_enable_gate",
+      "name": "SRC-03 | SearXNG Metasearch | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        1615
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "SEARXNG_enabled",
+              "leftValue": "={{$env.SEARXNG_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_03_searxng_metasearch_api_request",
+      "name": "SRC-03 | SearXNG Metasearch | API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        790,
+        1615
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.SEARXNG_BASE_URL + '/search'}}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{$json.category + ' businesses in ' + $json.city + ', ' + $json.state + ' India official website'}}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "language",
+              "value": "en"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "node_src_03_searxng_metasearch_disabled_source_result",
+      "name": "SRC-03 | SearXNG Metasearch | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        1685
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"SearXNG Metasearch\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set SEARXNG_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_03_searxng_metasearch_normalize_results",
+      "name": "SRC-03 | SearXNG Metasearch | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        1615
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"SearXNG Metasearch\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_06_overture_maps_dataset_enable_gate",
+      "name": "SRC-06 | Overture Maps Dataset | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        1780
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "OVERTURE_enabled",
+              "leftValue": "={{$env.OVERTURE_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_06_overture_maps_dataset_dataset_adapter_contract",
+      "name": "SRC-06 | Overture Maps Dataset | Dataset Adapter Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        1780
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"Overture Maps Dataset\",records:[],adapterStatus:\"not_configured\",adapterNote:\"Requires a local DuckDB/Parquet query adapter. Overture publishes large dated Places releases; n8n does not natively query the full Parquet release.\",requiredEnvironment:\"OVERTURE_ADAPTER_URL\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_06_overture_maps_dataset_disabled_source_result",
+      "name": "SRC-06 | Overture Maps Dataset | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        1850
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"Overture Maps Dataset\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set OVERTURE_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_06_overture_maps_dataset_normalize_results",
+      "name": "SRC-06 | Overture Maps Dataset | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        1780
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"Overture Maps Dataset\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_05_foursquare_os_places_dataset_enable_gate",
+      "name": "SRC-05 | Foursquare OS Places Dataset | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        1945
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "FSQ_OS_enabled",
+              "leftValue": "={{$env.FSQ_OS_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_05_foursquare_os_places_dataset_dataset_adapter_contract",
+      "name": "SRC-05 | Foursquare OS Places Dataset | Dataset Adapter Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        1945
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"Foursquare OS Places Dataset\",records:[],adapterStatus:\"not_configured\",adapterNote:\"Requires authenticated Iceberg-compatible query adapter using the Foursquare Places Portal token; not the same as the Places Search API.\",requiredEnvironment:\"FSQ_OS_ADAPTER_URL\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_05_foursquare_os_places_dataset_disabled_source_result",
+      "name": "SRC-05 | Foursquare OS Places Dataset | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        2015
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"Foursquare OS Places Dataset\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set FSQ_OS_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_05_foursquare_os_places_dataset_normalize_results",
+      "name": "SRC-05 | Foursquare OS Places Dataset | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        1945
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"Foursquare OS Places Dataset\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_07_data_gov_in_enable_gate",
+      "name": "SRC-07 | data.gov.in | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        2110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "DATA_GOV_IN_enabled",
+              "leftValue": "={{$env.DATA_GOV_IN_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_07_data_gov_in_api_request",
+      "name": "SRC-07 | data.gov.in | API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        790,
+        2110
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{'https://api.data.gov.in/resource/' + $env.DATA_GOV_IN_RESOURCE_ID}}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "api-key",
+              "value": "={{$env.DATA_GOV_IN_API_KEY}}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "limit",
+              "value": "={{$json.limit}}"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "node_src_07_data_gov_in_disabled_source_result",
+      "name": "SRC-07 | data.gov.in | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        2180
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"data.gov.in\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set DATA_GOV_IN_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_07_data_gov_in_normalize_results",
+      "name": "SRC-07 | data.gov.in | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        2110
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"data.gov.in\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_08_opencity_bengaluru_datasets_enable_gate",
+      "name": "SRC-08 | OpenCity Bengaluru Datasets | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        2275
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "OPENCITY_enabled",
+              "leftValue": "={{$env.OPENCITY_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_08_opencity_bengaluru_datasets_dataset_adapter_contract",
+      "name": "SRC-08 | OpenCity Bengaluru Datasets | Dataset Adapter Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        2275
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"OpenCity Bengaluru Datasets\",records:[],adapterStatus:\"not_configured\",adapterNote:\"Requires a selected OpenCity dataset URL and parser; datasets vary by publisher, format and licence.\",requiredEnvironment:\"OPENCITY_DATASET_ADAPTER_URL\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_08_opencity_bengaluru_datasets_disabled_source_result",
+      "name": "SRC-08 | OpenCity Bengaluru Datasets | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        2345
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"OpenCity Bengaluru Datasets\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set OPENCITY_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_08_opencity_bengaluru_datasets_normalize_results",
+      "name": "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        2275
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"OpenCity Bengaluru Datasets\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_09_google_alerts_rss_enable_gate",
+      "name": "SRC-09 | Google Alerts RSS | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        2440
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "GOOGLE_ALERTS_enabled",
+              "leftValue": "={{$env.GOOGLE_ALERTS_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_09_google_alerts_rss_rss_read",
+      "name": "SRC-09 | Google Alerts RSS | RSS Read",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        790,
+        2440
+      ],
+      "parameters": {
+        "url": "={{$env.GOOGLE_ALERTS_RSS_URL}}",
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "node_src_09_google_alerts_rss_disabled_source_result",
+      "name": "SRC-09 | Google Alerts RSS | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        2510
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"Google Alerts RSS\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set GOOGLE_ALERTS_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_09_google_alerts_rss_normalize_results",
+      "name": "SRC-09 | Google Alerts RSS | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        2440
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"Google Alerts RSS\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_15_csv_xlsx_licensed_imports_enable_gate",
+      "name": "SRC-15 | CSV XLSX Licensed Imports | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        2605
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "FILE_IMPORT_enabled",
+              "leftValue": "={{$env.FILE_IMPORT_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_15_csv_xlsx_licensed_imports_dataset_adapter_contract",
+      "name": "SRC-15 | CSV XLSX Licensed Imports | Dataset Adapter Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        2605
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"CSV XLSX Licensed Imports\",records:[],adapterStatus:\"not_configured\",adapterNote:\"Requires an explicit file-import adapter or n8n binary upload route. Only import licensed/user-supplied CSV/XLSX files.\",requiredEnvironment:\"LEAD_FILE_IMPORT_ADAPTER_URL\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_15_csv_xlsx_licensed_imports_disabled_source_result",
+      "name": "SRC-15 | CSV XLSX Licensed Imports | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        2675
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"CSV XLSX Licensed Imports\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set FILE_IMPORT_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_15_csv_xlsx_licensed_imports_normalize_results",
+      "name": "SRC-15 | CSV XLSX Licensed Imports | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        2605
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"CSV XLSX Licensed Imports\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_11_common_crawl_index_enable_gate",
+      "name": "SRC-11 | Common Crawl Index | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        2770
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "COMMON_CRAWL_enabled",
+              "leftValue": "={{$env.COMMON_CRAWL_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_11_common_crawl_index_api_request",
+      "name": "SRC-11 | Common Crawl Index | API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        790,
+        2770
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.COMMON_CRAWL_INDEX_URL}}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{$env.COMMON_CRAWL_URL_PATTERN}}"
+            },
+            {
+              "name": "output",
+              "value": "json"
+            },
+            {
+              "name": "filter",
+              "value": "status:200"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "node_src_11_common_crawl_index_disabled_source_result",
+      "name": "SRC-11 | Common Crawl Index | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        2840
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"Common Crawl Index\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set COMMON_CRAWL_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_11_common_crawl_index_normalize_results",
+      "name": "SRC-11 | Common Crawl Index | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        2770
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"Common Crawl Index\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
+    },
+    {
+      "id": "node_src_12_internet_archive_cdx_enable_gate",
+      "name": "SRC-12 | Internet Archive CDX | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        2935
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "INTERNET_ARCHIVE_enabled",
+              "leftValue": "={{$env.INTERNET_ARCHIVE_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node_src_12_internet_archive_cdx_api_request",
+      "name": "SRC-12 | Internet Archive CDX | API Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        790,
+        2935
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://web.archive.org/cdx/search/cdx",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{$env.IA_URL_PATTERN}}"
+            },
+            {
+              "name": "output",
+              "value": "json"
+            },
+            {
+              "name": "filter",
+              "value": "statuscode:200"
+            },
+            {
+              "name": "collapse",
+              "value": "urlkey"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "node_src_12_internet_archive_cdx_disabled_source_result",
+      "name": "SRC-12 | Internet Archive CDX | Disabled Source Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        790,
+        3005
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{discoverySource:\"Internet Archive CDX\",records:[],adapterStatus:\"disabled\",adapterNote:\"Set INTERNET_ARCHIVE_ENABLED=true only after credentials, quotas, terms and zero-cost eligibility are verified.\",retrievedAt:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "node_src_12_internet_archive_cdx_normalize_results",
+      "name": "SRC-12 | Internet Archive CDX | Normalize Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        2935
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const source=\"Internet Archive CDX\";\nconst body=$json||{};\nconst arr=(v)=>Array.isArray(v)?v:[];\nlet rows=arr(body.elements).length?body.elements:arr(body.results).length?body.results:arr(body.items).length?body.items:arr(body.features).length?body.features.map(x=>x.properties||x):arr(body.data?.webPages?.value).length?body.data.webPages.value:arr(body.webPages?.value).length?body.webPages.value:arr(body.value).length?body.value:arr(body.records).length?body.records:arr(body.response?.docs).length?body.response.docs:arr(body.results?.bindings).length?body.results.bindings:[];\nif(source==='Google Alerts RSS') rows=arr(body.items).length?body.items:arr(body).length?body:[];\nif(!rows.length && body.adapterStatus) return [{json:{discoverySource:source,records:[],adapterStatus:body.adapterStatus,adapterNote:body.adapterNote||null,retrievedAt:new Date().toISOString()}}];\nconst val=v=>v&&typeof v==='object'&&'value'in v?v.value:v;\nconst pick=(o,ks)=>{for(const k of ks){const v=val(o?.[k]);if(v!==undefined&&v!==null&&v!=='')return v;}return null;};\nconst cfg=$('02 | Configure India Search').first().json;\nreturn rows.map(p=>{const tags=p.tags||{};const center=p.center||p.geometry?.coordinates||{};const loc=p.location||p.position||{};const name=pick(p,['name','businessName','title','itemLabel','displayName','nameLabel'])||tags.name||null;const url=pick(p,['website','websiteUri','url','link','source_url','homepage','webpage','id'])||tags.website||null;const address=pick(p,['formattedAddress','formatted_address','address','address_line1'])||[tags['addr:housenumber'],tags['addr:street'],tags['addr:city']].filter(Boolean).join(' ')||null;const lat=pick(loc,['latitude','lat'])??p.lat??center.lat??(Array.isArray(center)?center[1]:null)??null;const lon=pick(loc,['longitude','lon','lng'])??p.lon??p.lng??center.lon??(Array.isArray(center)?center[0]:null)??null;return {json:{businessName:name,address,phone:pick(p,['phone','tel','nationalPhoneNumber'])||tags.phone||null,website:url,latitude:lat,longitude:lon,city:cfg.city,state:cfg.state,country:cfg.country,category:pick(p,['category','type'])||tags.shop||tags.office||cfg.category,discoverySource:source,sourceRecordId:pick(p,['id','fsq_place_id','place_id','item']),sourceUrl:url,retrievedAt:new Date().toISOString(),recordType:(url&&String(url).startsWith('http')&&!name)?'web_discovery_candidate':'business_place',rawSourceRecord:p}};});"
+      }
     }
   ],
   "connections": {
@@ -690,6 +1818,618 @@
           }
         ]
       ]
+    },
+    "SRC-01 | OpenStreetMap Overpass | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-01 | OpenStreetMap Overpass | API Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-01 | OpenStreetMap Overpass | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-01 | OpenStreetMap Overpass | API Request": {
+      "main": [
+        [
+          {
+            "node": "SRC-01 | OpenStreetMap Overpass | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-01 | OpenStreetMap Overpass | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-01 | OpenStreetMap Overpass | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-01 | OpenStreetMap Overpass | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "SRC-04 | Wikidata SPARQL | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-04 | Wikidata SPARQL | API Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-04 | Wikidata SPARQL | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-04 | Wikidata SPARQL | API Request": {
+      "main": [
+        [
+          {
+            "node": "SRC-04 | Wikidata SPARQL | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-04 | Wikidata SPARQL | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-04 | Wikidata SPARQL | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-04 | Wikidata SPARQL | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 7
+          }
+        ]
+      ]
+    },
+    "SRC-02 | LangSearch Web Search | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-02 | LangSearch Web Search | API Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-02 | LangSearch Web Search | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-02 | LangSearch Web Search | API Request": {
+      "main": [
+        [
+          {
+            "node": "SRC-02 | LangSearch Web Search | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-02 | LangSearch Web Search | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-02 | LangSearch Web Search | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-02 | LangSearch Web Search | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 8
+          }
+        ]
+      ]
+    },
+    "SRC-03 | SearXNG Metasearch | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-03 | SearXNG Metasearch | API Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-03 | SearXNG Metasearch | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-03 | SearXNG Metasearch | API Request": {
+      "main": [
+        [
+          {
+            "node": "SRC-03 | SearXNG Metasearch | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-03 | SearXNG Metasearch | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-03 | SearXNG Metasearch | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-03 | SearXNG Metasearch | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 9
+          }
+        ]
+      ]
+    },
+    "SRC-06 | Overture Maps Dataset | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-06 | Overture Maps Dataset | Dataset Adapter Contract",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-06 | Overture Maps Dataset | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-06 | Overture Maps Dataset | Dataset Adapter Contract": {
+      "main": [
+        [
+          {
+            "node": "SRC-06 | Overture Maps Dataset | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-06 | Overture Maps Dataset | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-06 | Overture Maps Dataset | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-06 | Overture Maps Dataset | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 10
+          }
+        ]
+      ]
+    },
+    "SRC-05 | Foursquare OS Places Dataset | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-05 | Foursquare OS Places Dataset | Dataset Adapter Contract",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-05 | Foursquare OS Places Dataset | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-05 | Foursquare OS Places Dataset | Dataset Adapter Contract": {
+      "main": [
+        [
+          {
+            "node": "SRC-05 | Foursquare OS Places Dataset | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-05 | Foursquare OS Places Dataset | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-05 | Foursquare OS Places Dataset | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-05 | Foursquare OS Places Dataset | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 11
+          }
+        ]
+      ]
+    },
+    "SRC-07 | data.gov.in | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-07 | data.gov.in | API Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-07 | data.gov.in | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-07 | data.gov.in | API Request": {
+      "main": [
+        [
+          {
+            "node": "SRC-07 | data.gov.in | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-07 | data.gov.in | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-07 | data.gov.in | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-07 | data.gov.in | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 12
+          }
+        ]
+      ]
+    },
+    "SRC-08 | OpenCity Bengaluru Datasets | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-08 | OpenCity Bengaluru Datasets | Dataset Adapter Contract",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-08 | OpenCity Bengaluru Datasets | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-08 | OpenCity Bengaluru Datasets | Dataset Adapter Contract": {
+      "main": [
+        [
+          {
+            "node": "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-08 | OpenCity Bengaluru Datasets | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 13
+          }
+        ]
+      ]
+    },
+    "SRC-09 | Google Alerts RSS | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-09 | Google Alerts RSS | RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-09 | Google Alerts RSS | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-09 | Google Alerts RSS | RSS Read": {
+      "main": [
+        [
+          {
+            "node": "SRC-09 | Google Alerts RSS | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-09 | Google Alerts RSS | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-09 | Google Alerts RSS | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-09 | Google Alerts RSS | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 14
+          }
+        ]
+      ]
+    },
+    "SRC-15 | CSV XLSX Licensed Imports | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-15 | CSV XLSX Licensed Imports | Dataset Adapter Contract",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-15 | CSV XLSX Licensed Imports | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-15 | CSV XLSX Licensed Imports | Dataset Adapter Contract": {
+      "main": [
+        [
+          {
+            "node": "SRC-15 | CSV XLSX Licensed Imports | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-15 | CSV XLSX Licensed Imports | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-15 | CSV XLSX Licensed Imports | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-15 | CSV XLSX Licensed Imports | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 15
+          }
+        ]
+      ]
+    },
+    "SRC-11 | Common Crawl Index | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-11 | Common Crawl Index | API Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-11 | Common Crawl Index | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-11 | Common Crawl Index | API Request": {
+      "main": [
+        [
+          {
+            "node": "SRC-11 | Common Crawl Index | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-11 | Common Crawl Index | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-11 | Common Crawl Index | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-11 | Common Crawl Index | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 16
+          }
+        ]
+      ]
+    },
+    "SRC-12 | Internet Archive CDX | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-12 | Internet Archive CDX | API Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-12 | Internet Archive CDX | Disabled Source Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-12 | Internet Archive CDX | API Request": {
+      "main": [
+        [
+          {
+            "node": "SRC-12 | Internet Archive CDX | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-12 | Internet Archive CDX | Disabled Source Result": {
+      "main": [
+        [
+          {
+            "node": "SRC-12 | Internet Archive CDX | Normalize Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-12 | Internet Archive CDX | Normalize Results": {
+      "main": [
+        [
+          {
+            "node": "08 | Merge All Business Search Sources",
+            "type": "main",
+            "index": 17
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -700,7 +2440,23 @@
   },
   "versionId": "agos-module2-multi-api-v1",
   "meta": {
-    "templateCredsSetupCompleted": false
+    "templateCredsSetupCompleted": false,
+    "sourceCount": 18,
+    "addedSourceIds": [
+      "SRC-01",
+      "SRC-04",
+      "SRC-02",
+      "SRC-03",
+      "SRC-06",
+      "SRC-05",
+      "SRC-07",
+      "SRC-08",
+      "SRC-09",
+      "SRC-15",
+      "SRC-11",
+      "SRC-12"
+    ],
+    "note": "New optional sources are gated OFF by default. Dataset adapters requiring external parsers are explicit contracts, not claimed operational."
   },
   "tags": []
 }
