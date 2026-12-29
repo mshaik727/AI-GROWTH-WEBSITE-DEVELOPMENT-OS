@@ -2,7 +2,7 @@
 
 **Workflow:** `AI_GROWTH_OS_Module_2_Multi_API_Discovery.json`  
 **Branch:** `fix/module-2-runtime-reliability`  
-**Current node count:** 78  
+**Current node count:** 76  
 **Workflow state:** Inactive (manual import and controlled test only)
 
 ## Purpose
@@ -18,7 +18,7 @@ Discover business prospects around the configured Indian city/coordinates, norma
 - Fixed nested display-name parsing and TomTom POI name/address/coordinate extraction.
 - Updated deduplication to retain records identified by a source ID or source URL, including businesses without a website or phone; duplicate source observations are retained.
 - Added an AI eligibility check to the existing Switch routes. AI only receives named business records, and at most **5 records per run** are sent for qualification. Remaining records bypass AI and are still returned.
-- Added six independent enable gates for Mappls, Geoapify, Foursquare, Google Places, TomTom and HERE. Together with the 12 optional-source gates, all 18 sources now have separate enable controls.
+- Added six independent enable gates for Mappls, Geoapify, Foursquare, Google Places, TomTom and HERE. Together with the 12 optional-source gates, all 17 non-file sources now have separate enable controls; CSV/XLSX has its own upload-enabled flag and token check on each webhook route.
 - Added bounded HTTP retries (3 attempts, 1 second wait), made the RSS node emit an item when the feed is empty, and changed Common Crawl to text response handling for its line-delimited JSON.
 - Kept the workflow inactive and did not add live calls, automatic outreach or database writes.
 
@@ -33,11 +33,11 @@ Discover business prospects around the configured Indian city/coordinates, norma
 | Licensed file import | CSV, XLSX | Two token-protected raw-body webhook routes + native Extract From File nodes; ready for controlled upload tests |
 | Civic dataset discovery | OpenCity Bengaluru | Public CKAN package-search API + source normalizer; returns dataset candidates, not business leads |
 
-**Important:** OpenCity is now connected to its public CKAN metadata API and returns dataset discovery candidates; it does not claim those datasets are business leads. Overture and Foursquare OS Places still require local DuckDB/Iceberg query adapters. CSV/XLSX now has separate token-protected raw-body webhook routes and native CSV/XLSX extraction nodes; set the import token in the n8n process environment before testing.
+**Important:** OpenCity is now connected to its public CKAN metadata API and returns dataset discovery candidates; it does not claim those datasets are business leads. Overture and Foursquare OS Places still require local DuckDB/Iceberg query adapters. CSV/XLSX now has separate token-protected raw-body webhook routes and native CSV/XLSX extraction nodes. These webhook executions bypass the manual-run merge and continue directly to deduplication/AI qualification; they do not depend on the manual configuration node.
 
 ## Configuration
 
-The workflow is default-deny for every source. Set a source flag to the exact string `true` only after checking current pricing, free quota, payment-card requirements, licensing, commercial-use terms and rate limits.
+The workflow is default-deny for every source. For API-backed sources, a source flag alone is not enough: its API key (and, for data.gov.in, the resource ID) must also be present. Set a source flag to the exact string `true` only after checking current pricing, free quota, payment-card requirements, licensing, commercial-use terms and rate limits.
 
 ### Source enable flags
 
@@ -128,23 +128,23 @@ HTTP node expressions currently read keys/flags through `$env`. Some n8n install
 
 1. Manual Trigger.
 2. Configure target city, coordinates, radius, category, record limit and AI cap.
-3. Fan out into 18 independent source gates/branches.
+3. Fan out into 17 independent manual-discovery source gates/branches. CSV/XLSX uses two independent webhook entry paths.
 4. Each source has its own request/adapter and parser.
-5. Append-merge source results (two 9-input merges, then one 2-input merge).
+5. Append-merge manual-discovery results (9-input and 8-input merges, then one 2-input merge).
 6. Deduplicate cautiously and preserve source observations.
-7. Route only up to five named business records to the one explicitly selected AI provider; all other leads bypass AI.
+7. Route only up to five named business records to the one explicitly selected AI provider, and only when that provider's API key is present; all other leads bypass AI.
 8. Return discovered leads. Outreach is never sent.
 
 ## Verification performed
 
 The repository fixture harness checks:
-- 78 nodes, unique IDs, inactive workflow, three reachable triggers (manual discovery plus CSV/XLSX uploads), valid connections.
-- 18 independent source gates and 18 normalizers.
+- 76 nodes, unique IDs, inactive workflow, three reachable triggers (manual discovery plus CSV/XLSX uploads), valid connections.
+- 17 manual-discovery source gates, two token-protected upload gates, and all 18 source normalizers.
 - All Code node scripts compile; all 18 normalizers use `$input.all()`.
 - Source-specific fixtures for all 18 normalizers, including disabled gates and adapter status.
 - Four AI response parsers using OpenAI-compatible and Gemini response shapes.
-- Deduplication, provenance retention, source-ID-only records, no-website records and AI cap.
-- One AI Switch with four provider routes plus a fallback route.
+- Deduplication, provenance retention, source-ID-only records, no-website records, unkeyed business retention and AI cap.
+- One AI Switch with four provider routes that each require their matching API key, plus a no-AI fallback route.
 - Bounded HTTP retries and RSS empty-output behavior.
 
 Run the test harness from the repository root:
@@ -194,12 +194,12 @@ The n8n HTTP Request node supports JSON/text/file response modes, pagination, an
 
 ### Secure CSV/XLSX file upload
 
-The workflow includes two raw-body webhook routes (one CSV, one XLSX). Both are protected by a shared header token and require:
+The workflow includes two raw-body webhook routes (one CSV, one XLSX). Both routes check the shared header token and require:
 ```text
 FILE_IMPORT_ENABLED=true
 FILE_IMPORT_TOKEN=<long-random-secret>
 ```
-Set `FILE_IMPORT_ENABLED=true` and `FILE_IMPORT_TOKEN` in the **n8n process environment**, not only in the Fastify API `.env`. Keep the workflow inactive until the token is set. The upload routes expect the file as the raw request body (not multipart form-data), with the file binary field named `data`.
+Set `FILE_IMPORT_ENABLED=true` and `FILE_IMPORT_TOKEN` in the **n8n process environment**, not only in the Fastify API `.env`. Keep the workflow inactive until the token is set. The upload routes expect the file as the raw request body (not multipart form-data), with the file binary field named `data`. Each upload runs independently of the manual discovery trigger and enters the shared dedupe/AI/output path directly. The webhook currently responds immediately; the token gate prevents unauthorized file processing, but the caller does not receive a workflow-generated 401 response.
 
 Use the test webhook URL shown by n8n while manually listening, or the production webhook URL only after deliberate activation. Example CSV upload:
 ```powershell
