@@ -135,7 +135,7 @@ for (const node of parsers) {
 }
 ok(aiFailures.length === 0, "All four AI parsers must pass response fixtures: " + aiFailures.join(", "));
 
-const openCity = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | Dataset Adapter Contract");
+const openCity = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | CKAN Package Search");
 ok(openCity && openCity.type === "n8n-nodes-base.httpRequest" && openCity.parameters.url === "https://data.opencity.in/api/3/action/package_search", "OpenCity must use public CKAN package-search API.");
 const openCityNorm = nodes.find(node => node.name === "SRC-08 | OpenCity Bengaluru Datasets | Normalize Results");
 const openCityOut = runCode(openCityNorm,[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",resources:[]}]}}],{"02 | Configure India Search":{first:() => ({json:config})}});
