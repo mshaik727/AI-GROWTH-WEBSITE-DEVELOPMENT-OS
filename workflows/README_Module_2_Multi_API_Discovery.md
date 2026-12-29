@@ -144,23 +144,32 @@ The repository fixture harness checks:
 - 76 nodes, unique IDs, inactive workflow, three reachable triggers (manual discovery plus CSV/XLSX uploads), valid connections.
 - 17 manual-discovery source gates, two token-protected upload gates, and all 18 source normalizers.
 - All Code node scripts compile; all 18 normalizers use `$input.all()`.
-- Source-specific fixtures for all 18 normalizers, including disabled gates and adapter status.
+- Source-specific fixtures for all 18 normalizers, including disabled gates and adapter status; all 18 preserve public email values when present.
 - Four AI response parsers using OpenAI-compatible and Gemini response shapes.
 - Deduplication, provenance retention, source-ID-only records, no-website records, unkeyed business retention and AI cap.
 - One AI Switch with four provider routes that each require their matching API key, plus a no-AI fallback route.
 - Bounded HTTP retries and RSS empty-output behavior.
 
-Run the test harness from the repository root:
+Run the workflow fixture harness from the repository root:
 
 ```bash
 node workflows/tests/module2-static-validation.js
 ```
 
+Run the local dataset adapter checks from `api/adapters` after installing its requirements:
+
+```powershell
+python -m py_compile dataset_adapter.py test_dataset_adapter.py
+python -m unittest -v test_dataset_adapter.py
+```
+
+The adapter tests mock DuckDB; they do not replace the required live Overture/Foursquare smoke tests.
+
 ## Known limitations — not yet production-ready
 
 - This workflow has **not** been imported into or executed by your running n8n instance. The fixture harness is not a substitute for n8n's own execution engine.
 - No live API requests or provider credentials have been tested. API access, pricing, free quotas, terms and response variations must be checked individually.
-- The local DuckDB adapter service is now included, but it has not yet been installed, started or tested on the user's machine. The Overture S3 query and Foursquare Iceberg query still need controlled live tests; the latter requires a valid Places Portal token.
+- The local DuckDB adapter service is now included with offline fixture tests and CI checks, but it has not yet been installed, started or live-tested on the user's machine. The Overture S3 query and Foursquare Iceberg query still need controlled live tests; the latter requires a valid Places Portal token.
 - The workflow does not write to SQLite. The current Fastify API exposes health/provider-status routes only; it does not yet expose a business-lead persistence endpoint.
 - It does not crawl business websites, run Lighthouse/PageSpeed, inspect mobile layouts, audit SEO or verify live contact details.
 - AI scores are evidence-limited qualification suggestions, not website audits. Outreach drafts remain human-review-only.
