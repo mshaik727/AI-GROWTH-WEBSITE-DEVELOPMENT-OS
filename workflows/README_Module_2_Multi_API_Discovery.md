@@ -29,9 +29,10 @@ Discover business prospects around the configured Indian city/coordinates, norma
 | Places/search APIs | Mappls, Geoapify, Foursquare, Google Places, TomTom, HERE | HTTP request + independent enable gate + source normalizer |
 | Open/public search | OpenStreetMap Overpass, Wikidata SPARQL, LangSearch, SearXNG, data.gov.in | HTTP request + independent enable gate + source normalizer |
 | Monitoring/research | Google Alerts RSS, Common Crawl, Internet Archive CDX | RSS/HTTP request + independent enable gate + source normalizer |
-| Dataset/file adapters | Overture Maps, Foursquare OS Places, OpenCity Bengaluru, CSV/XLSX | Explicit not-configured adapter contract; ingestion implementation still required |
+| Dataset/file adapters | Overture Maps, Foursquare OS Places, CSV/XLSX | DuckDB/Iceberg and file-upload adapters still require local setup; fail-closed until configured |
+| Civic dataset discovery | OpenCity Bengaluru | Public CKAN package-search API + source normalizer; returns dataset candidates, not business leads |
 
-**Important:** Overture, Foursquare OS Places, OpenCity and CSV/XLSX are not live data connectors in this export. Their nodes intentionally return `adapterStatus: "not_configured"`. They need a real dataset/file adapter before they can provide records.
+**Important:** OpenCity is now connected to its public CKAN metadata API and returns dataset discovery candidates; it does not claim those datasets are business leads. Overture and Foursquare OS Places still require a local DuckDB/Iceberg adapter, and CSV/XLSX still requires a controlled binary upload/parser route.
 
 ## Configuration
 
@@ -73,6 +74,9 @@ HERE_API_KEY=
 
 LANGSEARCH_API_KEY=
 SEARXNG_BASE_URL=
+OVERTURE_ADAPTER_URL=
+FSQ_OS_ADAPTER_URL=
+FSQ_OS_TOKEN=
 DATA_GOV_IN_RESOURCE_ID=
 DATA_GOV_IN_API_KEY=
 GOOGLE_ALERTS_RSS_URL=
@@ -146,3 +150,19 @@ node workflows/tests/module2-static-validation.js
 7. Do not activate schedules, enable database writes or enable outreach during these tests.
 
 **No paid fallback, no automatic outreach, no production activation and no database write are enabled by this workflow.**
+
+
+## Additional configuration notes for the ten non-key sources
+
+- **OpenStreetMap Overpass:** public POST endpoint; keep request volume modest and retain OSM attribution.
+- **Wikidata:** SPARQL query now uses the configured centre and radius rather than searching all of India; supplementary coverage only.
+- **SearXNG:** requires an existing instance with JSON output enabled. The workflow does not install or host it.
+- **Overture Maps:** requires a local DuckDB/GeoParquet adapter exposed through `OVERTURE_ADAPTER_URL`.
+- **Foursquare OS Places:** requires a Places Portal access token and Iceberg-compatible adapter endpoint; this is distinct from the regular Places Search API key.
+- **OpenCity Bengaluru:** calls the public CKAN `package_search` endpoint. Results are labelled `dataset_discovery_candidate`, not business leads; dataset licences must be reviewed before ingestion.
+- **Google Alerts RSS:** requires a user-created RSS feed URL; the gate refuses to call RSS Read when blank.
+- **CSV/XLSX:** requires a controlled binary upload/parser route; only user-supplied or licensed files should be imported.
+- **Common Crawl:** requires both a real index URL and a specific URL/domain pattern; this is web research, not a current business directory.
+- **Internet Archive CDX:** requires a specific known website/domain pattern, normally discovered from another source; this is historical enrichment.
+
+The n8n HTTP Request node supports JSON/text/file response modes, pagination, and bounded retries. Binary files should be handled as binary and extracted with Extract From File rather than parsed as ordinary JSON. See the [HTTP Request node](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/), [pagination](https://docs.n8n.io/build/code-in-n8n/cookbook/http-request-node/pagination), and [Extract From File](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.extractfromfile/) documentation.
