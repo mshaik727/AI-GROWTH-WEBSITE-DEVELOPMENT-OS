@@ -1178,7 +1178,7 @@
     },
     {
       "id": "node_src_08_opencity_bengaluru_datasets_dataset_adapter_contract",
-      "name": "SRC-08 | OpenCity Bengaluru Datasets | Dataset Adapter Contract",
+      "name": "SRC-08 | OpenCity Bengaluru Datasets | CKAN Package Search",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -2728,7 +2728,7 @@
       "main": [
         [
           {
-            "node": "SRC-08 | OpenCity Bengaluru Datasets | Dataset Adapter Contract",
+            "node": "SRC-08 | OpenCity Bengaluru Datasets | CKAN Package Search",
             "type": "main",
             "index": 0
           }
@@ -2742,7 +2742,7 @@
         ]
       ]
     },
-    "SRC-08 | OpenCity Bengaluru Datasets | Dataset Adapter Contract": {
+    "SRC-08 | OpenCity Bengaluru Datasets | CKAN Package Search": {
       "main": [
         [
           {
