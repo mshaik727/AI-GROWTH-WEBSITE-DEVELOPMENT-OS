@@ -69,7 +69,7 @@ class DatasetAdapterTests(unittest.TestCase):
         self.assertEqual(result[0]["email"], "hello@example.test")
         select_call = next(call for call in connection.calls if "read_parquet" in call[0])
         self.assertIn("bbox.xmin BETWEEN", select_call[0])
-        self.assertIn("2026-12-16.0", select_call[1][0])
+        self.assertIn("2026-12-16.0", select_call[0])
         self.assertTrue(connection.closed)
 
     def test_foursquare_query_uses_portal_catalog_and_keeps_email(self):
