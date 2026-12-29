@@ -185,30 +185,10 @@ This test uses OpenStreetMap Overpass as the only live discovery source and a se
 
 ```powershell
 cd "D:\AI GROWTH WEBSITE DEVELOPMENT OS\api"
-$token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-Set-Content -NoNewline -Path ".first-test-token" -Value $token
-$env:APP_HOST = "127.0.0.1"
-$env:APP_PORT = "3001"
-$env:APP_MODE = "mock"
-$env:MOCK_ONLY = "true"
-$env:ALLOW_LIVE_PROVIDERS = "false"
-$env:ALLOW_EXTERNAL_API_CALLS = "false"
-$env:ALLOW_AI = "false"
-$env:ALLOW_OUTREACH = "false"
-$env:ALLOW_DATABASE_WRITES = "true"
-$env:DATABASE_ENABLED = "true"
-$env:DATABASE_WRITE_ENABLED = "true"
-$env:DATABASE_PATH = (Join-Path $PWD "data\module2-first-test.sqlite")
-$env:LEAD_API_TOKEN = $token
-$env:HUMAN_REVIEW_REQUIRED = "true"
-$env:OUTREACH_APPROVAL_REQUIRED = "true"
-$env:LOG_REDACT_SECRETS = "true"
-npm ci
-npm run build
-npm run dev
+.\start-module2-first-test.ps1
 ```
 
-Leave this terminal running. The token file and test database are git-ignored.
+This one-command script checks Node.js 22.13+, runs `npm ci`, builds the API, runs the API safety/SQLite tests, generates a random token, saves it in the git-ignored `.first-test-token` file, and starts Fastify using a disposable SQLite database. Leave the terminal running. Copy the printed token only into your local n8n process environment; do not send it in chat.
 
 **Terminal 2 — restart your local n8n process with only Overpass and test persistence enabled**
 
