@@ -55,6 +55,19 @@ const config = Object.freeze({
   searchProviders
 });
 
+const restrictedSwitches = [
+  "ALLOW_AI", "ALLOW_DATABASE_WRITES", "ALLOW_OUTREACH", "ALLOW_AUTOMATION",
+  "DATABASE_ENABLED", "DATABASE_WRITE_ENABLED", "OPENROUTER_ENABLED", "GEMINI_ENABLED",
+  "FREELLMAPI_ENABLED", "N8N_WORKFLOW_ACTIVE", "DISCOVERY_ENABLED",
+  "WEBSITE_ANALYSIS_ENABLED", "SEO_AUDIT_ENABLED", "DIGITAL_PRESENCE_ANALYSIS_ENABLED",
+  "LEAD_QUALIFICATION_ENABLED", "LEAD_SCORING_ENABLED", "EMAIL_OUTREACH_ENABLED",
+  "WHATSAPP_OUTREACH_ENABLED", "SOCIAL_OUTREACH_ENABLED", "CALL_OUTREACH_ENABLED"
+] as const;
+
+for (const name of restrictedSwitches) {
+  if (readBoolean(name)) throw new Error(`Safety validation failed: ${name} must remain disabled.`);
+}
+
 // Live business-search calls require both master gates. Provider keys alone never
 // enable a provider. This API foundation remains mock-only unless the operator
 // explicitly configures both gates and sets APP_MODE=live, MOCK_ONLY=false.
