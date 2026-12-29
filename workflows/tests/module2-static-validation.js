@@ -18,7 +18,7 @@ function runCode(node, inputItems, nodeLookup = {}) {
   return new Function("$input", "$", node.parameters.jsCode)(input, lookup);
 }
 
-ok(nodes.length === 76, "Expected 76 nodes including the two secure file-upload paths.");
+ok(nodes.length === 78, "Expected 78 nodes including secure file upload and Common Crawl index discovery.");
 ok(ids.size === nodes.length, "Node IDs must be unique.");
 ok(workflow.active === false, "Workflow must remain inactive.");
 
@@ -148,7 +148,7 @@ const uploadNodes = nodes.filter(node => node.type === "n8n-nodes-base.webhook")
 ok(uploadNodes.length === 2 && uploadNodes.every(node => node.parameters.options.rawBody === true), "CSV and XLSX uploads must use raw-body webhooks.");
 const extractNodes = nodes.filter(node => node.type === "n8n-nodes-base.extractFromFile");
 ok(extractNodes.length === 2 && extractNodes.some(node => node.parameters.operation === "csv") && extractNodes.some(node => node.parameters.operation === "xlsx"), "CSV and XLSX must use native Extract From File nodes.");
-for (const [id,count] of [["node_src_03_searxng_metasearch_enable_gate",2],["node_src_06_overture_maps_dataset_enable_gate",2],["node_src_05_foursquare_os_places_dataset_enable_gate",3],["node_src_09_google_alerts_rss_enable_gate",2],["node_src_11_common_crawl_index_enable_gate",3],["node_src_12_internet_archive_cdx_enable_gate",2]]) {
+for (const [id,count] of [["node_src_03_searxng_metasearch_enable_gate",2],["node_src_06_overture_maps_dataset_enable_gate",2],["node_src_05_foursquare_os_places_dataset_enable_gate",3],["node_src_09_google_alerts_rss_enable_gate",2],["node_src_11_common_crawl_index_enable_gate",2],["node_src_12_internet_archive_cdx_enable_gate",2]]) {
  const g=nodes.find(n=>n.id===id);
  ok(g && g.parameters.conditions.combinator==="and" && g.parameters.conditions.conditions.length===count,id+" must fail closed when configuration is missing.");
 }
@@ -164,6 +164,9 @@ const rss = nodes.find(node => node.name === "SRC-09 | Google Alerts RSS | RSS R
 ok(rss && rss.alwaysOutputData === true, "RSS must emit an item for an empty feed.");
 const commonCrawl = nodes.find(node => node.name === "SRC-11 | Common Crawl Index | API Request");
 ok(commonCrawl.parameters.options.response.response.responseFormat === "text", "Common Crawl response must be parsed as line-delimited text.");
+const ccCatalog = nodes.find(node => node.id === "node_src_11_common_crawl_catalog_request");
+const ccSelect = nodes.find(node => node.id === "node_src_11_common_crawl_select_latest_index");
+ok(ccCatalog && ccCatalog.parameters.url === "https://index.commoncrawl.org/collinfo.json" && ccSelect && ccSelect.parameters.jsCode.includes("cdx-api"), "Common Crawl must resolve the latest index automatically before querying.");
 const configNode = nodes.find(node => node.name === "02 | Configure India Search");
 ok(configNode.parameters.assignments.assignments.find(item => item.name === "ai_qualification_limit")?.value === 5, "AI per-run limit must default to five.");
 
