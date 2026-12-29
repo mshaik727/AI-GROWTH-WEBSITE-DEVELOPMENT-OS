@@ -177,6 +177,81 @@ The adapter tests mock DuckDB; they do not replace the required live Overture/Fo
 - AI scores are evidence-limited qualification suggestions, not website audits. Outreach drafts remain human-review-only.
 - Switch node version 3.2 requires a compatible n8n release (n8n 1.59.0 or later). Check your installed version before import.
 
+## First controlled end-to-end test (one free source + temporary SQLite)
+
+This test uses OpenStreetMap Overpass as the only live discovery source and a separate disposable SQLite file. It does not enable paid providers, AI, schedules, outreach, or production database writes.
+
+**Terminal 1 — start the API with an isolated test database**
+
+```powershell
+cd "D:\AI GROWTH WEBSITE DEVELOPMENT OS\api"
+$token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+Set-Content -NoNewline -Path ".first-test-token" -Value $token
+$env:APP_HOST = "127.0.0.1"
+$env:APP_PORT = "3001"
+$env:APP_MODE = "mock"
+$env:MOCK_ONLY = "true"
+$env:ALLOW_LIVE_PROVIDERS = "false"
+$env:ALLOW_EXTERNAL_API_CALLS = "false"
+$env:ALLOW_AI = "false"
+$env:ALLOW_OUTREACH = "false"
+$env:ALLOW_DATABASE_WRITES = "true"
+$env:DATABASE_ENABLED = "true"
+$env:DATABASE_WRITE_ENABLED = "true"
+$env:DATABASE_PATH = (Join-Path $PWD "data\module2-first-test.sqlite")
+$env:LEAD_API_TOKEN = $token
+$env:HUMAN_REVIEW_REQUIRED = "true"
+$env:OUTREACH_APPROVAL_REQUIRED = "true"
+$env:LOG_REDACT_SECRETS = "true"
+npm ci
+npm run build
+npm run dev
+```
+
+Leave this terminal running. The token file and test database are git-ignored.
+
+**Terminal 2 — restart your local n8n process with only Overpass and test persistence enabled**
+
+```powershell
+$token = Get-Content "D:\AI GROWTH WEBSITE DEVELOPMENT OS\api\.first-test-token" -Raw
+$env:OVERPASS_ENABLED = "true"
+$env:MAPPLS_ENABLED = "false"
+$env:GEOAPIFY_ENABLED = "false"
+$env:FOURSQUARE_ENABLED = "false"
+$env:GOOGLE_PLACES_ENABLED = "false"
+$env:TOMTOM_ENABLED = "false"
+$env:HERE_ENABLED = "false"
+$env:WIKIDATA_ENABLED = "false"
+$env:LANGSEARCH_ENABLED = "false"
+$env:SEARXNG_ENABLED = "false"
+$env:OVERTURE_ENABLED = "false"
+$env:FSQ_OS_ENABLED = "false"
+$env:DATA_GOV_IN_ENABLED = "false"
+$env:OPENCITY_ENABLED = "false"
+$env:GOOGLE_ALERTS_ENABLED = "false"
+$env:FILE_IMPORT_ENABLED = "false"
+$env:COMMON_CRAWL_ENABLED = "false"
+$env:INTERNET_ARCHIVE_ENABLED = "false"
+$env:AI_PROVIDER = ""
+$env:LEAD_PERSISTENCE_ENABLED = "true"
+$env:LEAD_API_URL = "http://127.0.0.1:3001/api/leads/bulk"
+$env:LEAD_API_TOKEN = $token
+```
+
+Start n8n using the same local launch command you normally use, from this PowerShell session, so it inherits these variables. If n8n is already running, stop and restart it after setting them. Keep the API and n8n on the same Windows machine for the loopback URL.
+
+Import `AI_GROWTH_OS_Module_2_Multi_API_Discovery.json` if it is not already imported. Keep it inactive except for the manual execution; do not enable a schedule. Run the manual trigger once with the default Bengaluru search configuration. The workflow should query Overpass, normalize and deduplicate its response, send the lead batch to the local Fastify API, and return the leads. SQLite persistence is a separate branch, so an API write failure does not block the discovery/AI output path.
+
+**Verify saved leads — Terminal 2**
+
+```powershell
+$token = Get-Content "D:\AI GROWTH WEBSITE DEVELOPMENT OS\api\.first-test-token" -Raw
+$result = Invoke-RestMethod -Headers @{ "x-lead-api-token" = $token } -Uri "http://127.0.0.1:3001/api/leads?limit=50"
+$result.leads | Select-Object businessName, city, website, phone, discoverySource
+```
+
+A successful run returns saved lead rows. If Overpass returns no records or a temporary rate-limit error, the API/SQLite integration is still separately covered by CI; do not turn on more sources until the Overpass response is inspected. After testing, stop both processes and remove the disposable database and token file if you no longer need them.
+
 ## Safe first test
 
 1. Start the local adapter service from `api/adapters/README.md` and confirm `http://127.0.0.1:3002/health` responds.
