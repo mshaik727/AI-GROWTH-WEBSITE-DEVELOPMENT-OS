@@ -1893,6 +1893,198 @@
         2110,
         740
       ]
+    },
+    {
+      "id": "src_16_enable_gate",
+      "name": "SRC-16 | Mappls | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        280,
+        40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "MAPPLS_ENABLED_enabled",
+              "leftValue": "={{$env.MAPPLS_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "src_18_enable_gate",
+      "name": "SRC-18 | Geoapify | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        280,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "GEOAPIFY_ENABLED_enabled",
+              "leftValue": "={{$env.GEOAPIFY_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "src_19_enable_gate",
+      "name": "SRC-19 | Foursquare | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        280,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "FOURSQUARE_ENABLED_enabled",
+              "leftValue": "={{$env.FOURSQUARE_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "src_20_enable_gate",
+      "name": "SRC-20 | Google Places | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        280,
+        580
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "GOOGLE_PLACES_ENABLED_enabled",
+              "leftValue": "={{$env.GOOGLE_PLACES_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "src_21_enable_gate",
+      "name": "SRC-21 | TomTom | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        280,
+        760
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "TOMTOM_ENABLED_enabled",
+              "leftValue": "={{$env.TOMTOM_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "src_22_enable_gate",
+      "name": "SRC-22 | HERE | Enable Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        280,
+        940
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "HERE_ENABLED_enabled",
+              "leftValue": "={{$env.HERE_ENABLED}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
     }
   ],
   "connections": {
@@ -1911,32 +2103,32 @@
       "main": [
         [
           {
-            "node": "SRC-16 | Mappls | Nearby Search",
+            "node": "SRC-16 | Mappls | Enable Gate",
             "type": "main",
             "index": 0
           },
           {
-            "node": "SRC-18 | Geoapify | Places Search",
+            "node": "SRC-18 | Geoapify | Enable Gate",
             "type": "main",
             "index": 0
           },
           {
-            "node": "SRC-19 | Foursquare | Places Search",
+            "node": "SRC-19 | Foursquare | Enable Gate",
             "type": "main",
             "index": 0
           },
           {
-            "node": "SRC-20 | Google | Places Text Search",
+            "node": "SRC-20 | Google Places | Enable Gate",
             "type": "main",
             "index": 0
           },
           {
-            "node": "SRC-21 | TomTom | POI Search",
+            "node": "SRC-21 | TomTom | Enable Gate",
             "type": "main",
             "index": 0
           },
           {
-            "node": "SRC-22 | HERE | Discover Search",
+            "node": "SRC-22 | HERE | Enable Gate",
             "type": "main",
             "index": 0
           },
@@ -2780,6 +2972,114 @@
         [
           {
             "node": "10 | Return Discovered Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-16 | Mappls | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-16 | Mappls | Nearby Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-16 | Normalize Mappls Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-18 | Geoapify | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-18 | Geoapify | Places Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-18 | Normalize Geoapify Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-19 | Foursquare | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-19 | Foursquare | Places Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-19 | Normalize Foursquare Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-20 | Google Places | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-20 | Google | Places Text Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-20 | Normalize Google Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-21 | TomTom | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-21 | TomTom | POI Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-21 | Normalize TomTom Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SRC-22 | HERE | Enable Gate": {
+      "main": [
+        [
+          {
+            "node": "SRC-22 | HERE | Discover Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SRC-22 | Normalize HERE Results",
             "type": "main",
             "index": 0
           }
