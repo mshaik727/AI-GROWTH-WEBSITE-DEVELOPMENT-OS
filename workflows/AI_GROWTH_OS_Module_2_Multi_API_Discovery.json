@@ -303,7 +303,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{JSON.stringify({textQuery: $json.category + ' in ' + $json.city + ', ' + $json.state + ', India', pageSize: $json.limit, locationBias: {circle: {center: {latitude: $json.latitude, longitude: $json.longitude}, radius: $json.radius_meters}}})}}"
+        "jsonBody": "={{ {textQuery: $json.category + ' in ' + $json.city + ', ' + $json.state + ', India', pageSize: $json.limit, locationBias: {circle: {center: {latitude: $json.latitude, longitude: $json.longitude}, radius: $json.radius_meters}}} }}"
       },
       "id": "google",
       "name": "SRC-20 | Google | Places Text Search",
