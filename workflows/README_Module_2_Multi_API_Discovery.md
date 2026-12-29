@@ -3,7 +3,7 @@
 **Workflow:** `AI_GROWTH_OS_Module_2_Multi_API_Discovery.json`  
 **Project:** AI GROWTH WEBSITE DEVELOPMENT OS  
 **Branch:** `feat/module-2-business-search-api-sources`  
-**Status:** 18 source branches are represented and connected to the search configuration. The workflow remains inactive. Optional branches are disabled by default; four dataset/file sources still require dedicated ingestion adapters. Current export: **55 nodes**.
+**Status:** 18 source branches are represented and connected to the search configuration. The workflow remains inactive. Optional branches are disabled by default; four dataset/file sources still require dedicated ingestion adapters. Current export: **67 nodes** (55 discovery/orchestration nodes plus 12 AI-provider nodes).
 
 ## Source branches in this export
 
@@ -64,6 +64,22 @@ Existing API variables remain:
 
 Do not commit real keys or the actual `api/.env`. Fastify's dotenv file is not automatically inherited by n8n. Prefer n8n credentials or secure environment injection. If n8n blocks environment access in expressions, use credentials rather than weakening n8n security.
 
+
+## AI qualification providers
+
+The workflow now includes four provider-specific AI paths. Set exactly one provider in the n8n runtime using `AI_PROVIDER`:
+
+- `openrouter` — OpenRouter free-model router (`openrouter/free`), key: `OPENROUTER_API_KEY`.
+- `gemini` — Gemini API (default model `gemini-3.5-flash-lite`, override with `GEMINI_MODEL`), key: `GEMINI_API_KEY`.
+- `nvidia` — NVIDIA NIM (default model `nvidia/nemotron-3.5-super-vl-120b-a12b`), key: `NVIDIA_API_KEY`.
+- `groq` — Groq (default model `openai/gpt-oss-20b`), key: `GROQ_API_KEY`.
+
+If `AI_PROVIDER` is unset or does not match one of those values, no AI request is made and discovered leads continue to the output. Exactly one selected provider is called per lead; the workflow does not fan out to all four providers. There is no automatic paid fallback. If the selected provider fails or returns invalid JSON, the lead is still returned with `aiStatus=provider_error` so discovery data is not lost. The model produces an evidence-limited website-opportunity score, missing-data notes, recommended next step and an outreach draft only; it does not send outreach.
+
+Free access is not guaranteed or unlimited. OpenRouter currently documents 20 requests/minute and 50 requests/day for free-model users who have not purchased credits; keep the zero-purchase rule. Groq free limits are account/model-specific. NVIDIA's free serverless endpoints are model-specific and may change. Gemini free-tier eligibility is project/account dependent and may be unavailable for some projects. Keep the provider disabled if it asks for billing, payment details, credits or paid access. Check current provider dashboards before live use. Do not enable multiple providers by attempting paid fallbacks.
+
+The nodes currently reference n8n environment variables. If your n8n security configuration blocks expression access to environment variables, configure equivalent n8n credentials and update the relevant HTTP Request nodes; do not weaken n8n's security controls. Fastify's `api/.env` is not automatically inherited by n8n.
+
 ## Initial input
 
 The Set node defaults to Bengaluru, Karnataka, India (12.9716, 77.5946), 5 km radius and 20 results. Change the location, category, radius and limit before running.
@@ -83,18 +99,19 @@ The Set node defaults to Bengaluru, Karnataka, India (12.9716, 77.5946), 5 km ra
 - LangSearch is a web-search source, not a structured business directory; verify its current free allowance and payment requirements before enabling.
 - SearXNG is self-hosted software; local hosting and upstream search-engine terms still matter.
 - data.gov.in resources vary. A resource ID must be selected and its dataset's licence/relevance verified.
-- No SQLite writes, AI qualification, website scoring, outreach, or automatic activation is performed by this workflow. AI qualification must be added as a downstream module; do not remove or weaken that stage to reduce discovery node count.
+- No SQLite writes or automatic activation are performed by this workflow. AI qualification is performed only when one provider is explicitly selected; scoring is evidence-limited and outreach remains draft-only. AI qualification must be added as a downstream module; do not remove or weaken that stage to reduce discovery node count.
 
 ## Validation performed in repository update
 
 - JSON parsed successfully.
-- 55 nodes present after removing 12 redundant disabled-result placeholder nodes.
+- 67 nodes present: 55 discovery/orchestration nodes plus 12 AI provider nodes. Twelve redundant disabled-result placeholder nodes were removed.
 - All 18 discovery source outputs remain connected.
 - All 12 additional source enable gates are connected to the shared search configuration.
 - Append Merge inputs are 9 + 9 + 2 (no Merge node exceeds 10 inputs).
-- Disabled gates are represented explicitly by their source normalizers.
+- Disabled source gates are represented explicitly by their source normalizers.
+- Four AI provider gates, four HTTP Request nodes and four response parsers are present; only the selected provider path executes.
 - Google Alerts RSS item parsing and Internet Archive CDX row parsing have source-specific handling.
 - Deduplication retains incomplete leads and source provenance while avoiding name-only/domain-only merges.
 - All connection targets resolve; all nodes are reachable from the manual trigger.
 - All Code-node JavaScript scripts pass syntax compilation.
-- No live API requests, n8n import/execution test, AI qualification, SQLite persistence or end-to-end test has been performed.
+- No live API or AI requests, n8n import/execution test, SQLite persistence or end-to-end test has been performed.
