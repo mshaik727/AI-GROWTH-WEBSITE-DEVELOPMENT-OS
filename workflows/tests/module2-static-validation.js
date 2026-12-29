@@ -66,7 +66,7 @@ ok(gates.length === 18, "All 18 source branches must have independent enable gat
 const merges = nodes.filter(node => node.type === "n8n-nodes-base.merge");
 ok(merges.length === 3 && merges.every(node => (node.parameters.numberInputs || 2) <= 10), "Three append merges, each within the 10-input limit.");
 const adapters = nodes.filter(node => node.name.includes("Dataset Adapter Contract"));
-ok(adapters.length === 4, "Four explicit dataset/file adapter contracts remain.");
+ok(adapters.length === 3, "Three explicit DuckDB/Iceberg/file adapter contracts remain; OpenCity is connected to CKAN.");
 
 const fixtures = {
  "Mappls":[{results:[{placeName:"Fixture Mappls",eLoc:"m1",placeAddress:"MG Road",website:"https://mappls.example"}]}],
@@ -82,7 +82,7 @@ const fixtures = {
  "Overture Maps Dataset":[{adapterStatus:"not_configured"}],
  "Foursquare OS Places Dataset":[{adapterStatus:"not_configured"}],
  "data.gov.in":[{records:[{name:"Fixture DataGov",id:"d1"}]}],
- "OpenCity Bengaluru Datasets":[{adapterStatus:"not_configured"}],
+ "OpenCity Bengaluru Datasets":[{success:true,result:{results:[{name:"fixture-dataset",title:"Fixture dataset",url:"",resources:[]}]}}],
  "Google Alerts RSS":[{title:"Fixture Alert",link:"https://alert.example",guid:"rss1"}],
  "CSV XLSX Licensed Imports":[{adapterStatus:"not_configured"}],
  "Common Crawl Index":[{data:'{"urlkey":"example","timestamp":"20260101000000","url":"https://crawl.example","status":"200"}'}],
@@ -94,7 +94,7 @@ for (const node of normalizers) {
   const input = fixtures[source] || [{results:[{name:"Fallback",id:"fixture"}]}];
   try {
     const output = runCode(node,input);
-    const isAdapter = ["Overture Maps Dataset","Foursquare OS Places Dataset","OpenCity Bengaluru Datasets","CSV XLSX Licensed Imports"].includes(source);
+    const isAdapter = ["Overture Maps Dataset","Foursquare OS Places Dataset","CSV XLSX Licensed Imports"].includes(source);
     let valid = Array.isArray(output) && output.length > 0;
     if (isAdapter) valid = valid && output[0].json.adapterStatus === "not_configured";
     else if (["Google Alerts RSS","Common Crawl Index","Internet Archive CDX","LangSearch Web Search","SearXNG Metasearch"].includes(source)) valid = valid && output[0].json.recordType === "web_discovery_candidate" && !!output[0].json.sourceUrl;
